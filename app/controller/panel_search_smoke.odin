@@ -32,7 +32,7 @@ when SMOKE {
         check_composition()
         c.send(search, "setStringValue:", c.ns("xyz"))
         refresh()
-        assert(len(rows) == 0 && !footer_message)
+        assert(len(rows) == 0 && editing() && footer_has("Ctrl+S"))
         c.send(search, "setStringValue:", c.ns("語ab"))
         refresh()
         c.send(panel, "displayIfNeeded")
