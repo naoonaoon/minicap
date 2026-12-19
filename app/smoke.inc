@@ -202,6 +202,18 @@
     assert([board setString:@"test.public" forType:@"org.nspasteboard.source"]);
     [self poll:nil];
     assert(mc_search("allowed after resume",0)==1);
+
+    NSString *front = NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier;
+    assert(front.length && [front caseInsensitiveCompare:@"test.public"]!=NSOrderedSame);
+    [prefs setObject:front forKey:@"exclude"];
+    [board clearContents]; assert([board setString:@"excluded without source" forType:NSPasteboardTypeString]);
+    assert(![board stringForType:@"org.nspasteboard.source"]);
+    [self poll:nil];
+    assert(mc_search("excluded without source",0)==0);
+    [board clearContents]; assert([board setString:@"excluded despite allowed source" forType:NSPasteboardTypeString]);
+    assert([board setString:@"test.public" forType:@"org.nspasteboard.source"]);
+    [self poll:nil];
+    assert(mc_search("excluded despite allowed source",0)==0);
     [prefs removeObjectForKey:@"exclude"];
 
     [board clearContents]; [board setString:@"earlier" forType:NSPasteboardTypeString];
