@@ -25,6 +25,16 @@ when SMOKE {
         check_hud("2 left", "B")
     }
 
+    check_intervening_copy :: proc() {
+        // Keep the intervening copy out of the next history test.
+        set_paused(true)
+        send_hotkey(2, true)
+        send_hotkey(2, false)
+        assert(busy && board_text() == "B")
+        set_text("intervening copy")
+        c.after(150, check_changed_board)
+    }
+
     check_changed_board :: proc "c" (_: rawptr) {
         context = runtime.default_context()
         assert(!busy && sent_keys == 0 && board_text() == "intervening copy")

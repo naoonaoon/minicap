@@ -25,13 +25,7 @@ when SMOKE {
         check_hud_variants()
         check_settings()
         fmt.println("Permission message takes priority over selection hints OK")
-        // Keep the intervening copy out of the next history test.
-        set_paused(true)
-        send_hotkey(2, true)
-        send_hotkey(2, false)
-        assert(busy && board_text() == "B")
-        set_text("intervening copy")
-        c.after(150, check_changed_board)
+        check_settings_hotkeys()
     }
 
     queue_target: i32
