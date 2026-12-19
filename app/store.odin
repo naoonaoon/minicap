@@ -135,6 +135,8 @@ save :: proc() {
 
 write_history :: proc "c" (data: Obj) {
     context = runtime.default_context()
+    // GCD threads do not run Odin's thread-local cleanup for core:os.
+    defer runtime.run_thread_local_cleaners()
     pool := pool_push()
     defer pool_pop(pool)
     job := cast(^Write_Job)data
