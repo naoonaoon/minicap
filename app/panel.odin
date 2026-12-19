@@ -7,6 +7,7 @@ import m "../model"
 foreign import appkit_ui "system:AppKit.framework"
 foreign appkit_ui {
     NSBackgroundColorAttributeName: Obj
+    NSParagraphStyleAttributeName: Obj
 }
 
 panel, search, table, footer, hud, hint, preview, preview_text, separators, scroll, filters: Obj
@@ -15,6 +16,7 @@ search_selection: Range
 NONACTIVATING_PANEL :: 1 << 7
 FULL_SCREEN_AUXILIARY :: 1 << 8
 NOT_FOUND :: max(int)
+ROW_GAP :: 4
 
 // Containers own the controls after addSubview: or setDocumentView:.
 make_view :: proc(name: cstring, frame: Rect) -> Obj {
@@ -81,6 +83,7 @@ build_panel :: proc() {
     send(table, "setHeaderView:", Obj(nil))
     send(table, "setRowHeight:", f64(32))
     send(table, "setStyle:", int(1))
+    send(table, "setIntercellSpacing:", Size{3,ROW_GAP})
     send(table, "setAllowsTypeSelect:", false)
     send(table, "setBackgroundColor:", obj(cls("NSColor"), "clearColor"))
     send(table, "setDataSource:", controller)
@@ -171,6 +174,27 @@ show_message :: proc(message: string) {
     send(scroll, "setFrame:", area)
 }
 
+table_row :: proc "c" (self, cmd, sender: Obj, row: int) -> Obj {
+    context = runtime.default_context()
+    return make_view("MiniCapRow", msg(Rect, sender, "rectOfRow:", row))
+}
+
+draw_row :: proc "c" (self, cmd: Obj, dirty: Rect) {
+    context = runtime.default_context()
+    color := obj(self, "backgroundColor")
+    if cmd == sel("drawSelectionInRect:") {
+        emphasized := msg(bool, self, "isEmphasized")
+        color = obj(cls("NSColor"), emphasized ? "selectedContentBackgroundColor" : "unemphasizedSelectedContentBackgroundColor")
+    } else if color == obj(cls("NSColor"), "clearColor") {
+        return
+    }
+    bounds := msg(Rect, self, "bounds")
+    bounds.y += ROW_GAP / 2
+    bounds.h -= ROW_GAP
+    send(color, "setFill")
+    send(obj(cls("NSBezierPath"), "bezierPathWithRoundedRect:xRadius:yRadius:", bounds, f64(8), f64(8)), "fill")
+}
+
 style_row :: proc "c" (self, cmd, sender, view: Obj, row: int) {
     context = runtime.default_context()
     item: View
@@ -218,6 +242,9 @@ table_cell :: proc "c" (self, cmd, sender, column: Obj, row: int) -> Obj {
     line := image ? ns("Image") : obj(value, "stringByReplacingOccurrencesOfString:withString:", ns("\n"), ns("  "))
     title := obj(obj(cls("NSMutableAttributedString"), "alloc"), "initWithString:", obj(prefix, "stringByAppendingString:", line))
     defer release(title)
+    paragraph := auto_release(obj(cls("NSMutableParagraphStyle"), "new"))
+    send(paragraph, "setLineBreakMode:", int(4))
+    send(title, "addAttribute:value:range:", NSParagraphStyleAttributeName, paragraph, Range{0, msg(int, title, "length")})
     query := obj(search, "stringValue")
     if msg(int, query, "length") > 0 {
         match := msg(Range, line, "rangeOfString:options:", query, int(1))
@@ -228,8 +255,8 @@ table_cell :: proc "c" (self, cmd, sender, column: Obj, row: int) -> Obj {
         }
     }
     label := add_label(cell, "", {image ? 88 : 34,6,image ? 410 : 470,20})
+    send(label, "setAutoresizingMask:", int(2))
     send(label, "setAttributedStringValue:", title)
-    send(label, "setLineBreakMode:", int(4))
     send(cell, "setTextField:", label)
     return cell
 }
