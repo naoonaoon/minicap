@@ -20,19 +20,24 @@ Queue :: struct {
     cursor: int,
 }
 
-cancel :: proc(q: ^Queue) {
-    for c in q.clips { delete(c.value) }
+cancel :: proc(q: ^Queue) -> (released_images: bool) {
+    for c in q.clips {
+        if c.kind == .Image { released_images = true }
+        delete(c.value)
+    }
     delete(q.clips)
     q^ = {}
+    return
 }
 
 remaining :: proc(q: ^Queue) -> int {
     return len(q.clips)-q.cursor
 }
 
-advance :: proc(q: ^Queue) {
+advance :: proc(q: ^Queue) -> bool {
     if remaining(q) > 0 { q.cursor += 1 }
-    if remaining(q) == 0 { cancel(q) }
+    if remaining(q) == 0 { return cancel(q) }
+    return false
 }
 
 start :: proc(q: ^Queue, h: ^History) {

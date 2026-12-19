@@ -163,3 +163,24 @@ failed_restore_preserves_history :: proc(t: ^testing.T) {
         testing.expect(t,read_err==nil && string(bytes)==data)
     }
 }
+
+@(test)
+queue_releases_images_on_finish_or_cancel :: proc(t: ^testing.T) {
+    h := History{limit=2}
+    defer destroy(&h)
+    q: Queue
+    defer cancel(&q)
+    record(&h,"image.png","",.Image)
+    record(&h,"last","",.Text)
+    toggle(&h,1)
+    toggle(&h,0)
+    start(&q,&h)
+    testing.expect(t,!advance(&q))
+    testing.expect(t,advance(&q))
+    testing.expect(t,!cancel(&q))
+    start(&q,&h)
+    testing.expect(t,cancel(&q))
+    toggle(&h,1)
+    start(&q,&h)
+    testing.expect(t,!advance(&q))
+}

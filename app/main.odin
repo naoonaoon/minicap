@@ -10,11 +10,11 @@ foreign native {
 
 history := m.History{limit=500}
 rows: [dynamic]int
+queue: m.Queue
 
 main :: proc() {
     run_app()
-    mc_advance(true)
-    mc_reset()
+    m.cancel(&queue)
     delete(rows)
     m.destroy(&history)
 }
@@ -28,9 +28,9 @@ View :: struct {
 }
 
 @(export)
-mc_record :: proc "c" (data: [^]byte, size: int, source: cstring, kind: m.Kind, pinned: bool) {
+mc_record :: proc "c" (data: [^]byte, size: int, source: cstring, kind: m.Kind) {
     context = runtime.default_context()
-    m.record(&history,string(data[:size]),string(source),kind,pinned)
+    m.record(&history,string(data[:size]),string(source),kind,false)
 }
 
 @(export)
@@ -44,22 +44,15 @@ mc_search :: proc "c" (query: cstring, filter: m.Filter) -> int {
 mc_count :: proc "c" () -> int { return len(history.items) }
 
 @(export)
-mc_get :: proc "c" (row: int, filtered: bool, out: ^View) -> bool {
+mc_get :: proc "c" (row: int, out: ^View) -> bool {
     context = runtime.default_context()
-    if row < 0 { return false }
-    i := row
-    if filtered {
-        if row >= len(rows) { return false }
-        i = rows[row]
-    }
+    if row < 0 || row >= len(rows) { return false }
+    i := rows[row]
     if i >= len(history.items) { return false }
     e := history.items[i]
     out^ = View{e.value,e.source,m.rank(&history,e.id),e.kind,e.pinned}
     return true
 }
-
-queue: m.Queue
-merged: string
 
 @(export)
 mc_toggle :: proc "c" (row: int) {
@@ -74,8 +67,6 @@ mc_selected :: proc "c" () -> int { return len(history.selected) }
 mc_reset :: proc "c" () {
     context = runtime.default_context()
     clear(&history.selected)
-    delete(merged)
-    merged = ""
 }
 
 @(export)
@@ -97,19 +88,33 @@ mc_next :: proc "c" (out: ^View) -> int {
 }
 
 @(export)
-mc_advance :: proc "c" (cancel: bool) {
+mc_advance :: proc "c" (cancel: bool) -> bool {
     context = runtime.default_context()
-    if cancel { m.cancel(&queue) } else { m.advance(&queue) }
+    if cancel { return m.cancel(&queue) }
+    return m.advance(&queue)
+}
+
+SliceConsumer :: #type proc "c" (target: rawptr, value: ^string)
+
+// Queue clips own their values even after their history entries are evicted.
+@(export)
+mc_images :: proc "c" (target: rawptr, add: SliceConsumer) {
+    for &e in history.items {
+        if e.kind == .Image { add(target,&e.value) }
+    }
+    for &clip in queue.clips {
+        if clip.kind == .Image { add(target,&clip.value) }
+    }
 }
 
 @(export)
-mc_merge :: proc "c" (sep: cstring, out: ^string) -> bool {
+mc_merge :: proc "c" (sep: cstring, target: rawptr, consume: SliceConsumer) -> bool {
     context = runtime.default_context()
-    delete(merged)
-    s, ok := m.merge(&history,string(sep))
-    merged = s
-    out^ = s
-    return ok
+    result, ok := m.merge(&history,string(sep))
+    if !ok { return false }
+    defer delete(result)
+    consume(target,&result)
+    return true
 }
 
 @(export)
@@ -162,7 +167,6 @@ mc_limit :: proc "c" (limit: int) {
 mc_clear :: proc "c" () {
     context = runtime.default_context()
     m.destroy_history_items(&history)
-    mc_reset()
     clear(&rows)
 }
 
