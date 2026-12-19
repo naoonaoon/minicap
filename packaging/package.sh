@@ -8,13 +8,6 @@ if ! [[ $tag =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
     echo "Expected MAJOR.MINOR.PATCH in Info.plist." >&2
     exit 1
 fi
-if [[ ${1:-} == --check-version ]]; then
-    if [[ ${2:-} != "$version" ]]; then
-        echo "Confirm the version in Info.plist ($version)." >&2
-        exit 1
-    fi
-    exit 0
-fi
 
 app=build/MiniCap.app
 plist="$app/Contents/Info.plist"

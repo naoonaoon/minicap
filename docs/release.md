@@ -9,29 +9,31 @@
 
 ## Run Release
 
-1. Merge the version change after CI passes. Check `CFBundleShortVersionString` in `app/Info.plist` on `main`. For custom notes, include `.github/releases/vX.Y.Z.md` in the merge. Otherwise GitHub generates the notes.
-2. As @naoonaoon, open **Actions** > **Release** > **Run workflow**. Select `main`, enter the exact version without the `v` prefix, and click **Run workflow**.
-3. Open the run. Check the commit and workflow before you approve the `release` deployment under **Review deployments**. Approve only a new Release run you started on `main`.
-4. Check the version and commit SHA in the run summary. Follow **Published release** to verify the assets. Versions below 1.0.0 are pre-releases.
+1. Check that `main` contains the changes you want to ship and that **Build** passed. For custom notes, merge `.github/releases/vX.Y.Z.md` first. Otherwise GitHub generates the notes.
+2. As @naoonaoon, open [Actions → Release](https://github.com/naoonaoon/minicap/actions/workflows/release.yml) and click **Run workflow**. Select `main` and enter a new version, such as `0.3.0` or `v0.3.0`. It must be higher than `CFBundleShortVersionString` on `main`. Leave the version and README edits to Actions.
+3. Open the new run. Verify the starting commit and workflow, then approve the `release` deployment under **Review deployments**. Approval authorizes both the push to `main` and publication.
+4. In the run summary, check the version and release commit. Follow **Published release** to verify the assets. Versions below 1.0.0 are pre-releases.
 
-Release runs `make release` and `make smoke` on the selected commit. It checks that `main` still points to that commit before it creates the tag. Runs for the same version share a concurrency group. Tag pushes do not start a release.
+Actions creates a local commit that updates `app/Info.plist`, `README.md`, and `README.ja.md`. It runs `make release` and `make smoke` on that commit before pushing anything. If `main` advances, start a fresh run after checking the new changes.
+
+The workflow pushes `main` and the tag together, then publishes the assets. A publication failure can leave the version commit and tag on GitHub. Follow the recovery steps below before retrying. Only one release runs at a time. Tag pushes do not start a release.
 
 ## Recover from a failed release
 
-Wait for the run to finish. Record the version and commit SHA from its summary. As @naoonaoon, check the remote tag and any draft or published release from the repository root. Replace `vX.Y.Z` in both commands.
+Wait for the run to finish. Record the requested version and the release commit SHA from the summary if available. The starting commit is the parent of the release commit. As @naoonaoon, check the remote tag and any draft or published release from the repository root. Replace `vX.Y.Z` in both commands.
 
 ```sh
 git ls-remote origin refs/tags/vX.Y.Z
 gh api --paginate repos/naoonaoon/minicap/releases --jq '.[] | select(.tag_name == "vX.Y.Z") | {draft,assets: [.assets[].name]}'
 ```
 
-If either command fails, a public release has no tag, or the tag SHA differs from the summary, stop and investigate. **Re-run jobs** cannot publish. Never delete, move, or replace a tag, release, or asset to retry.
+If either command fails, a public release has no tag, or the tag SHA differs from the release commit, stop and investigate. **Re-run jobs** cannot publish. Never delete, move, or replace a tag, release, or asset to retry.
 
-- **Both commands return no output.** Fix the failure in the run log and start a new **Run workflow** for the same version if it still matches `main`.
+- **Both commands return no output.** Fix the failure in the run log and start a new **Run workflow** for the same version if it is still higher than the version on `main`.
 - **The tag exists without a release, or the release is a draft.** Leave the tag and any partial uploads in place. Keep the draft unpublished. Follow the patch release steps below.
 - **The release is public.** Check for `MiniCap-vX.Y.Z-macos-arm64.zip`, `MiniCap-vX.Y.Z-source.tar.gz`, `minicap.rb`, and `checksums.txt`. If all four exist, [download and verify them](#update-the-homebrew-tap). If verification passes, continue with the tap update. If an asset is missing or a checksum fails, skip the tap update and publish a patch release.
 
-For a patch release, fix the cause of the failure and choose the next unused patch version. Update `app/Info.plist`, the README links, and any versioned release notes. Merge the changes after CI passes, then [run Release](#run-release) with the new version.
+For a patch release, fix the cause of the failure and choose the next unused patch version. Merge any fixes and optional release notes after CI passes, then [run Release](#run-release) with the new version.
 
 ## Update the Homebrew tap
 

@@ -15,6 +15,21 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+      - name: Check release version updates in a temporary copy
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          git archive HEAD app/Info.plist README.md README.ja.md packaging/prepare-version.rb | tar -x -C "$tmp"
+          cd "$tmp"
+          current=$(plutil -extract CFBundleShortVersionString raw app/Info.plist)
+          next="${current%.*}.$((${current##*.} + 1))"
+          [[ $(ruby packaging/prepare-version.rb "v$next") == "$next" ]]
+          [[ $(plutil -extract CFBundleShortVersionString raw app/Info.plist) == "$next" ]]
+          for doc in README.md README.ja.md; do
+            grep -Fq "MiniCap-v$next-macos-arm64.zip" "$doc"
+            grep -Fxq "git checkout v$next" "$doc"
+          done
+          if ruby packaging/prepare-version.rb "$next"; then exit 1; fi
       - run: make release
       - name: Run AppKit regression tests
         run: make smoke
