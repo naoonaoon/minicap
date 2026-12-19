@@ -62,6 +62,7 @@ handle :: proc(event: c.Obj) -> bool {
         if mods != 0 || searching { return false }
         if row >= 0 && !c.msg(bool, event, "isARepeat") {
             edit(row, key == .P)
+            if c.msg(bool, options.window, "isVisible") { validate_settings() }
             save()
             refresh(row)
         }

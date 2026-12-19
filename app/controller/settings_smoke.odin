@@ -22,6 +22,7 @@ when SMOKE {
     }
 
     check_settings :: proc() {
+        check_limit_warning()
         target := c.msg(i32, front_app(), "processIdentifier")
         c.send(menu, "performActionForItemAtIndex:", int(3))
         assert(visible(options.window) && !visible(panel))
