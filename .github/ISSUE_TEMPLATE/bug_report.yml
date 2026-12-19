@@ -1,0 +1,53 @@
+name: Bug report
+description: Report a problem you can reproduce in MiniCap.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issues are public.** Use fictional examples such as `mina@example.com`. Never share your clipboard history. Redact private details in screenshots before uploading them.
+
+        [Search open and closed issues](https://github.com/naoonaoon/minicap/issues?q=is%3Aissue) for the same behavior. If you find a match, add any new details there.
+  - type: input
+    attributes:
+      label: MiniCap version
+      description: For a source build, include the Git commit if known.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: macOS version
+      description: Check the Apple menu under About This Mac.
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Installation method
+      options:
+        - Homebrew
+        - Prebuilt app from GitHub Releases
+        - Built from source
+        - Other or unknown
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      description: List the apps and shortcuts you used. Use fictional clipboard items.
+      placeholder: |
+        1. Copy alpha, then beta, one second apart.
+        2. Open a blank TextEdit document.
+        3. Press Cmd+Shift+V.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Actual behavior
+      description: What happened instead? Mention how often it happens.
+    validations:
+      required: true
