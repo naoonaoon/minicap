@@ -1,20 +1,33 @@
 name: Build
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
   push:
     branches: [main]
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   check:
+    outputs:
+      verified: ${{ steps.complete.outputs.verified }}
     runs-on: macos-15
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - id: coverage
+        name: Check behavior test evidence
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: ruby packaging/check-coverage.rb "$BASE" "$HEAD"
       - name: Check release version updates in a temporary copy
         run: |
           set -euo pipefail
@@ -30,7 +43,23 @@ jobs:
             grep -Fxq "git checkout v$next" "$doc"
           done
           if ruby packaging/prepare-version.rb "$next"; then exit 1; fi
-      - run: make release
-      - name: Run AppKit regression tests
+      - id: release
+        run: make release
+      - id: smoke
+        name: Run AppKit regression tests
         run: make smoke
         timeout-minutes: 3
+      - id: complete
+        if: success() && steps.release.outcome == 'success' && steps.smoke.outcome == 'success' && (github.event_name == 'push' || steps.coverage.outcome == 'success')
+        run: echo "verified=true" >> "$GITHUB_OUTPUT"
+
+  verification:
+    needs: check
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require completed checks
+        env:
+          RESULT: ${{ needs.check.result }}
+          VERIFIED: ${{ needs.check.outputs.verified }}
+        run: test "$RESULT" = success && test "$VERIFIED" = true
