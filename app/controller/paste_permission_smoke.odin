@@ -51,7 +51,7 @@ when SMOKE {
         show()
         toggle(0)
         toggle(1)
-        assert(press("m") && press("2") && press("\r"))
+        assert(press("m") && press("2", smoke_cmd) && press("\r"))
         assert(board_text() == "B,日本語ABC")
         assert(!visible(panel) && !busy && sent_keys == 4)
         fmt.println("Cmd+V/Esc registration, permission denial, repeat, finish, cancel OK (simulated delivery)")

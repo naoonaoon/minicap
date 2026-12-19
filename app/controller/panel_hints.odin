@@ -10,7 +10,8 @@ footer_searching: bool
 footer_message: bool
 
 shortcut_hint :: proc(buffer: []u8, merging, searching: bool, h: ^m.History) -> string {
-    if merging { return tr("Esc  Back        ↵  Paste", "Esc  戻る        ↵  貼り付け") }
+    if merging { return tr("⌘1–5  Change separator        Esc  Back        ↵  Paste",
+                           "⌘1〜5  区切り変更        Esc  戻る        ↵  貼り付け") }
     count := len(h.selected)
     if count == 0 {
         if !searching { return "" }
@@ -37,13 +38,7 @@ show_message :: proc(message: string) {
     c.send(footer, "setStringValue:", c.ns(text))
     c.send(footer, "setHidden:", text == "")
     c.send(footer, "setAlignment:", int(footer_message ? 0 : 2))
-    area := HISTORY_FRAME
-    if text != "" {
-        area.y += 30
-        area.h -= 30
-    }
-    c.send(scroll, "setFrame:", area)
-    c.send(preview, "setFrame:", area)
+    c.send(scroll, "setFrame:", text != "" ? MESSAGE_FRAME : HISTORY_FRAME)
     row := c.msg(int, table, "selectedRow")
     if !merging && row >= 0 { c.send(table, "scrollRowToVisible:", row) }
 }

@@ -4,6 +4,7 @@ import c "../cocoa"
 import ui "../panel"
 
 HISTORY_FRAME :: c.Rect{8,8,534,310}
+MESSAGE_FRAME :: c.Rect{8,38,534,280}
 
 build_panel :: proc() {
     titled_full_size :: 1 | (1 << 15)
@@ -45,7 +46,7 @@ build_panel :: proc() {
     c.send(footer, "setTextColor:", c.obj(c.cls("NSColor"), "secondaryLabelColor"))
     c.send(footer, "setFont:", c.obj(c.cls("NSFont"), "systemFontOfSize:", f64(12)))
     c.send(panel, "setInitialFirstResponder:", table)
-    preview = ui.make_view("NSScrollView", c.msg(c.Rect, scroll, "frame"))
+    preview = ui.make_view("NSScrollView", MESSAGE_FRAME)
     c.send(preview, "setHasVerticalScroller:", true)
     preview_text = ui.make_view("NSTextView", c.msg(c.Rect, preview, "bounds"))
     if uses_glass {
@@ -60,7 +61,7 @@ build_panel :: proc() {
     c.send(preview_text, "setVerticallyResizable:", true)
     c.send(preview, "setDocumentView:", preview_text)
     c.send(content, "addSubview:", preview)
-    separators = segments(content, len(separator_labels()), "updateMerge", {14,360,522,32})
+    separators = segments(content, len(ui.SEPARATORS), "updateMerge", {14,360,522,32})
     help_button = settings_button(content, "?", "showGuide", {500,360,36,32})
     c.send(help_button, "setBezelStyle:", int(9))
     translate_panel()

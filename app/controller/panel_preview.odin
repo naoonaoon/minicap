@@ -27,8 +27,9 @@ preview_mode :: proc(on: bool) {
 }
 
 update_merge :: proc() {
-    choices := [?]string{"\n", ",", " ", "\t", ""}
-    text, ok := m.merge(&history, choices[c.msg(int, separators, "selectedSegment")])
+    items := ui.SEPARATORS
+    item := items[c.msg(int, separators, "selectedSegment")]
+    text, ok := m.merge(&history, item.value)
     if !ok {
         if !c.msg(bool, preview, "isHidden") { preview_mode(false) }
         show_message(tr("Only text and URLs can be merged.", "結合できるのはテキストとURLだけです。"))

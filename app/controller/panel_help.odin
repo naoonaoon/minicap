@@ -48,8 +48,8 @@ show_guide :: proc() {
             }
         }
     }
-    ui.add_label(content, tr("Merge     1–5  Separator     Enter  Paste     Esc  Back",
-                             "結合　　 1〜5  区切り変更　 Enter  貼り付け　 Esc  戻る"), {24,40,508,20})
+    ui.add_label(content, tr("Merge     ⌘1–5  Separator     Enter  Paste     Esc  Back",
+                             "結合　　 ⌘1〜5  区切り変更　 Enter  貼り付け　 Esc  戻る"), {24,40,508,20})
     ui.add_label(content, tr("Queue     ⌘V  Paste next     Esc  Cancel",
                              "キュー　 ⌘V  次を貼り付け　 Esc  中止"), {24,16,508,20})
     c.send(panel, "addChildWindow:ordered:", guide, int(1))
