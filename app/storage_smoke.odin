@@ -132,4 +132,20 @@ when SMOKE {
         fmt.printf("%d bursts, deletion during save and thumbnail view release OK\n", batch)
         smoke_panel()
     }
+
+    check_erased :: proc "c" (_: rawptr) {
+        context = runtime.default_context()
+        assert(storage_ok && len(history.items) == 0)
+        assert(m.restore(&history, str(path)) && len(history.items) == 0)
+        files := obj(obj(cls("NSFileManager"), "defaultManager"), "contentsOfDirectoryAtPath:error:", directory, Obj(nil))
+        assert(msg(int, files, "count") == 1)
+        set_text("after clear")
+        poll()
+        flush()
+        clear_history()
+        load_history()
+        assert(storage_ok && len(history.items) == 1 && history.items[0].value == "after clear")
+        fmt.println("Clear damaged history, remove images and resume saving OK")
+        benchmark_panel()
+    }
 }

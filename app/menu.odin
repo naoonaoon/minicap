@@ -89,13 +89,15 @@ erase :: proc() {
     send(alert, "setMessageText:", ns("Clear all history, including pinned items and the queue?"))
     obj(alert, "addButtonWithTitle:", ns("Cancel"))
     obj(alert, "addButtonWithTitle:", ns("Clear history"))
-    if msg(int, alert, "runModal") == 1001 {
-        cancel_queue()
-        clear_history()
-        send(thumbs, "removeAllObjects")
-        save()
-        refresh()
-    }
+    if msg(int, alert, "runModal") == 1001 { erase_confirmed() }
+}
+
+erase_confirmed :: proc() {
+    cancel_queue()
+    clear_history()
+    send(thumbs, "removeAllObjects")
+    save()
+    refresh()
 }
 
 settings :: proc() {

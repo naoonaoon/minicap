@@ -422,7 +422,9 @@ when SMOKE {
         flush()
         assert(search_rows("earlier", .All) == 1 && search_rows("excluded", .All) == 0 && search_rows("later", .All) == 1)
         check_images()
-        benchmark_panel()
+        erase_confirmed()
+        flush()
+        dispatch_async_f(main_queue(), nil, check_erased)
     }
 
     set_image :: proc(bytes, kind: Obj) {
