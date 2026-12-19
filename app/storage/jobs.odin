@@ -23,10 +23,7 @@ prepare :: proc(history: ^m.History, queue: ^m.Queue, intent: Save_Intent, stora
         if clip.kind == .Image { c.send(keep,"addObject:",c.ns(clip.value)) }
     }
     #reverse for image,i in pending {
-        if !c.msg(bool,keep,"containsObject:",image.name) {
-            drop_image(image)
-            unordered_remove(&pending,i)
-        }
+        if !c.msg(bool,keep,"containsObject:",image.name) { remove_pending(i) }
     }
     if !storage_ok && intent != .Clear { return nil }
 
@@ -47,9 +44,6 @@ finish :: proc(job: ^Write_Job) {
     delete(job.images)
     free(job)
     #reverse for image,i in pending {
-        if sync.atomic_load(&image.written) {
-            drop_image(image)
-            unordered_remove(&pending,i)
-        }
+        if sync.atomic_load(&image.written) { remove_pending(i) }
     }
 }

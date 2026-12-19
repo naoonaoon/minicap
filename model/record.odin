@@ -20,8 +20,6 @@ record :: proc(h: ^History, value, source: string, kind: Kind, pinned := false) 
         if kind != .Image { e.lower = strings.to_lower(value) }
     }
     e.source = strings.clone(source)
-    append(&h.items,Entry{})
-    copy(h.items[1:],h.items[:len(h.items)-1])
-    h.items[0] = e
+    inject_at(&h.items,0,e)
     trim(h)
 }

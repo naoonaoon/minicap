@@ -52,3 +52,21 @@ selection_order_across_filters :: proc(t: ^testing.T) {
     defer delete(rest)
     testing.expect(t,valid && rest=="a,c")
 }
+
+@(test)
+recopy_preserves_pin_and_selection :: proc(t: ^testing.T) {
+    h := History{limit=2}
+    defer destroy(&h)
+    record(&h,"a","original",.Text,true)
+    record(&h,"b","",.Text)
+    toggle(&h,0)
+    toggle(&h,1)
+    record(&h,"c","",.Text)
+    record(&h,"a","updated",.Text)
+    if !testing.expect(t,len(h.items)==3) { return }
+    testing.expect(t,h.items[0].value=="a" && h.items[0].source=="updated" && h.items[0].pinned)
+    testing.expect(t,h.items[1].value=="c" && h.items[2].value=="b")
+    merged,ok := merge(&h,",")
+    defer delete(merged)
+    testing.expect(t,ok && merged=="b,a")
+}
