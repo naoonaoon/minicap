@@ -1,0 +1,10 @@
+# Build and test outputs
+/build/
+*.app/
+*.dSYM/
+*.o
+*.a
+
+# macOS Finder metadata
+.DS_Store
+._*

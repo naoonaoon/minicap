@@ -1,0 +1,51 @@
+name: Build and release
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.ref_type != 'tag'
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - run: make release
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: macos-15
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency: release-${{ github.ref }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - run: ./packaging/package.sh --check-tag
+      - run: make release
+      - name: Publish a new release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists. Refusing to replace it."
+            exit 1
+          fi
+          notes=".github/releases/$tag.md"
+          args=(--generate-notes)
+          if [[ -f "$notes" ]]; then args=(--notes-file "$notes"); fi
+          if [[ $tag == v0.* ]]; then args+=(--prerelease); fi
+          gh release create "$tag" --verify-tag --title "MiniCap $tag" "${args[@]}" \
+            "build/dist/MiniCap-$tag-macos-arm64.zip" "build/dist/MiniCap-$tag-source.tar.gz" \
+            build/dist/minicap.rb build/dist/checksums.txt

@@ -1,0 +1,51 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+source packaging/odin.sh
+[[ $(uname -m) == arm64 && $(uname -s) == Darwin ]] || { echo "Use Apple Silicon macOS." >&2; exit 1; }
+export MACOSX_DEPLOYMENT_TARGET=14.0
+unset ODIN_ROOT
+mkdir -p build
+if [[ -z ${ODIN:-} ]]; then install_odin; fi
+compiler=$("$ODIN" version)
+echo "$compiler"
+[[ "$compiler" == *"version $odin_version-"* ]] || { echo "Expected Odin $odin_version" >&2; exit 1; }
+
+mode=${1:-release}
+bundle=build/MiniCap.app
+cflags=(-O2)
+flags=(-o:speed -source-code-locations:filename "-path-prefix-map:$PWD=." "-path-prefix-map:$(dirname "$ODIN")=odin")
+case "$mode" in
+    test) exec "$ODIN" test model -out:build/tests ;;
+    debug) bundle=build/MiniCapDebug.app; cflags=(-O0 -g); flags=(-debug -o:none) ;;
+    smoke) bundle=build/MiniCapSmoke.app; cflags+=(-DSMOKE) ;;
+    release) ;;
+    *) echo "Usage: ./build.sh [test|debug|smoke|release]" >&2; exit 2 ;;
+esac
+
+plist="$bundle/Contents/Info.plist"
+exe="$bundle/Contents/MacOS/MiniCap"
+# Recreate only the selected output so stale files cannot enter a signed release.
+rm -rf "$bundle"
+mkdir -p "$bundle/Contents/"{MacOS,Resources}
+cp app/Info.plist "$plist"
+version=$(plutil -extract CFBundleShortVersionString raw "$plist")
+plutil -replace CFBundleVersion -string "$version" "$plist"
+if [[ $mode == smoke ]]; then
+    plutil -replace CFBundleIdentifier -string local.naon.minicap.smoke "$plist"
+fi
+cp LICENSE "$bundle/Contents/Resources/LICENSE"
+clang -arch arm64 -fobjc-arc -Wall "${cflags[@]}" -c app/native.m -o build/native.o
+ar rcs build/native.a build/native.o
+"$ODIN" build app -minimum-os-version:14.0 "${flags[@]}" -out:"$exe" \
+    -extra-linker-flags:"-framework Cocoa -framework Carbon -framework ApplicationServices -framework ImageIO"
+codesign --force --sign "${MINICAP_SIGN_IDENTITY:--}" "$bundle"
+codesign --verify --strict "$bundle"
+plutil -lint "$plist"
+[[ $(lipo -archs "$exe") == arm64 ]]
+if [[ $mode == release ]]; then
+    if LC_ALL=C grep -aEq '/Users/|/private/var/folders/' "$exe"; then
+        echo "Local build path found in executable." >&2
+        exit 1
+    fi
+fi

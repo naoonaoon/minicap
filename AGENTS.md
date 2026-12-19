@@ -1,0 +1,47 @@
+# Repository Guidelines
+
+## Project Structure
+
+MiniCap is a local clipboard manager for Apple Silicon Macs running macOS 14 or later.
+
+- `model/` contains Odin code for history, search, selection, paste queues, merging, and persistence. Keep these operations independent of AppKit.
+- `app/main.odin` exports the C interface declared in `app/model.h`. Update both together when changing a signature.
+- `app/native.m` handles AppKit, clipboard monitoring, and hotkeys. `app/menu.inc` defines menu actions and settings. The UI uses system symbols and application icons.
+- `app/Info.plist` defines bundle metadata. Generated binaries and bundles belong in `build/`.
+
+## Build and Run
+
+Install Xcode Command Line Tools. The build verifies and caches the pinned Odin compiler under `build/toolchain/`. Run commands from the repository root.
+
+- `./build.sh` compiles the native bridge and Odin app, then signs and verifies the bundle.
+- `open build/MiniCap.app` launches the menu bar app. Press Cmd+Shift+V to open history.
+
+Use `make debug` for a debug bundle. The default signature is ad hoc. Set `MINICAP_SIGN_IDENTITY` to a consistent signing identity to reduce permission issues across rebuilds.
+
+## Coding Style
+
+Use four spaces for indentation. Follow Odin’s existing `snake_case` procedures and capitalized types. Prefix exported C functions with `mc_`. Use lowerCamelCase for Objective-C selectors. Keep UI state on the main thread and pass owned snapshots to the serial writer.
+
+## Testing
+
+Run Odin’s `core:testing` suite with `make test`. Add behavior-focused `@(test)` procedures to `model/*_test.odin`, following names such as `snapshot_roundtrip`.
+
+For changes to AppKit or the bridge, run the GUI checks in `app/smoke.inc`.
+
+```sh
+make smoke
+```
+
+The smoke app uses a temporary directory and private pasteboard. It simulates external key delivery. Verify direct paste manually with harmless sample text and Accessibility permission. Never log clipboard contents.
+
+## Commits and Pull Requests
+
+Use short, imperative subjects such as `Preserve selection after merge preview`. Describe the behavior change, link relevant issues, and list tests run. Include a screenshot with synthetic data for visible UI changes.
+
+## Releases
+
+Use SemVer. Keep the initial prototype at v0.1.0, use v0.1.x for fixes, v0.2.0 and later minors for features, and v1.0.0 for stability.
+
+1. Change `CFBundleShortVersionString` in `app/Info.plist`. Add optional notes at `.github/releases/vX.Y.Z.md`. Update versioned README links. Commit, run `make release`, and merge to main after CI passes.
+2. From the verified main commit, run `git tag vX.Y.Z` and `git push origin vX.Y.Z`. The workflow marks v0 releases as pre-releases. Never replace a published tag or asset.
+3. Download the release assets with `gh release download vX.Y.Z --dir build/tap-update` into an empty directory. Run `(cd build/tap-update && shasum -a 256 -c checksums.txt)`. Review and copy `minicap.rb` into `Formula/` in a checkout of `naoonaoon/homebrew-tap`, then commit and push there. Test a fresh install and `brew test naoonaoon/tap/minicap`.

@@ -1,0 +1,83 @@
+package model
+
+import "core:testing"
+import "core:os"
+import "core:strings"
+
+@(test)
+search_and_eviction :: proc(t: ^testing.T) {
+    h := History{limit=2}
+    defer destroy(&h)
+    rows: [dynamic]int
+    defer delete(rows)
+    record(&h,"日本語AbC","",.Text)
+    record(&h,"https://example.org","",.URL)
+    record(&h,"日本語AbC","updated",.Text)
+    search(&h,"語aB",.All,&rows)
+    testing.expect(t,len(rows)==1 && rows[0]==0 && h.items[0].source=="updated")
+    search(&h,"",.URL,&rows)
+    testing.expect(t,len(rows)==1 && rows[0]==1)
+    h.items[1].pinned=true
+    record(&h,"x","",.Text)
+    record(&h,"y","",.Text)
+    testing.expect(t,len(h.items)==3 && h.items[2].pinned)
+    remove(&h,2)
+    testing.expect(t,len(h.items)==2)
+}
+
+@(test)
+paste_order :: proc(t: ^testing.T) {
+    h := History{limit=3}
+    defer destroy(&h)
+    q: Queue
+    defer cancel(&q)
+    record(&h,"a","",.Text)
+    record(&h,"b","",.URL)
+    record(&h,"c","",.Text)
+    toggle(&h,0)
+    toggle(&h,2)
+    for sep in ([]string{"\n",","," ","\t",""}) {
+        result,ok := merge(&h,sep)
+        testing.expect(t,ok && len(result)==2+len(sep) && result[0]=='c' && result[1:len(result)-1]==sep && result[len(result)-1]=='a')
+        delete(result)
+    }
+    start(&q,&h)
+    testing.expect(t,q.clips[0].value=="c" && q.clips[1].value=="a")
+    record(&h,"image","",.Image)
+    toggle(&h,0)
+    _,ok := merge(&h," ")
+    testing.expect(t,!ok && len(h.selected)==2)
+    testing.expect(t,q.clips[0].value=="c")
+    advance(&q)
+    testing.expect(t,remaining(&q)==1 && q.clips[q.cursor].value=="a")
+    advance(&q)
+    testing.expect(t,remaining(&q)==0)
+    start(&q,&h)
+    cancel(&q)
+    testing.expect(t,remaining(&q)==0)
+}
+
+@(test)
+snapshot_roundtrip :: proc(t: ^testing.T) {
+    h := History{limit=2}
+    defer destroy(&h)
+    record(&h,"日本語\n\"","app",.Text,true)
+    record(&h,"https://example.com","browser",.URL)
+    entries := snapshot(&h)
+    defer free_snapshot(entries)
+    remove(&h,0)
+    folder,err := os.make_directory_temp("","minicap-*",context.allocator)
+    testing.expect(t,err==nil)
+    if err!=nil { return }
+    defer delete(folder)
+    defer os.remove(folder)
+    path := strings.concatenate({folder,"/test-history.json"})
+    defer delete(path)
+    defer os.remove(path)
+    testing.expect(t,save(entries,path))
+    testing.expect(t,restore(&h,path))
+    testing.expect(t,len(h.items)==2 && h.items[0].kind==.URL && h.items[1].pinned && h.items[1].value=="日本語\n\"")
+    testing.expect(t,!valid_image("../bad.png"))
+    testing.expect(t,save(nil,path))
+    testing.expect(t,restore(&h,path) && len(h.items)==0)
+}
