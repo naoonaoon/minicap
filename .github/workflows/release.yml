@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  checks: read
 
 jobs:
   release:
@@ -22,13 +23,14 @@ jobs:
     environment: release
     concurrency: release-main
     runs-on: macos-15
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
-      - name: Prepare the release commit
+      - name: Prepare the version PR
         env:
           REQUESTED_VERSION: ${{ inputs.version }}
         run: |
@@ -38,13 +40,9 @@ jobs:
             commit -m "Release v$version" -- app/Info.plist README.md README.ja.md
           echo "VERSION=$version" >> "$GITHUB_ENV"
           sha=$(git rev-parse HEAD)
-          echo "RELEASE_SHA=$sha" >> "$GITHUB_ENV"
-          printf 'MiniCap v%s\n\nBase `%s`\n\nRelease commit `%s`\n' "$version" "$GITHUB_SHA" "$sha" >> "$GITHUB_STEP_SUMMARY"
-      - run: make release
-      - name: Run AppKit regression tests
-        run: make smoke
-        timeout-minutes: 3
-      - name: Push main and the tag together, then publish the release
+          echo "PR_HEAD_SHA=$sha" >> "$GITHUB_ENV"
+          printf 'MiniCap v%s\n\nBase `%s`\n\nVersion PR head `%s`\n' "$version" "$GITHUB_SHA" "$sha" >> "$GITHUB_STEP_SUMMARY"
+      - name: Open the version PR
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
@@ -62,8 +60,55 @@ jobs:
             echo "main changed. Start a new run."
             exit 1
           fi
+          branch="release/$tag-$GITHUB_RUN_ID"
           git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
-            push --atomic origin "$RELEASE_SHA:refs/heads/main" "$RELEASE_SHA:refs/tags/$tag"
+            push origin "$PR_HEAD_SHA:refs/heads/$branch"
+          pr=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
+            --title "Release $tag" --body "Update the bundle version and download links. Build verifies the release and GUI.")
+          echo "$pr" >> "$GITHUB_STEP_SUMMARY"
+          echo "PR_NUMBER=${pr##*/}" >> "$GITHUB_ENV"
+      - name: Wait for verification on the version PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          runs="repos/$GITHUB_REPOSITORY/commits/$PR_HEAD_SHA/check-runs?check_name=verification"
+          for attempt in {1..90}; do
+            result=$(gh api "$runs" --jq '.check_runs | map(select(.app.slug == "github-actions")) | first | .conclusion // "pending"')
+            [[ "$result" == success ]] && exit 0
+            [[ "$result" == pending ]] || exit 1
+            sleep 10
+          done
+          exit 1
+      - name: Merge the verified version PR
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          [[ $(gh api "$repo/git/ref/heads/main" --jq .object.sha) == "$GITHUB_SHA" ]]
+          merged=$(gh api --method PUT "$repo/pulls/$PR_NUMBER/merge" \
+            -f merge_method=squash -f sha="$PR_HEAD_SHA" --jq 'select(.merged) | .sha')
+          [[ -n "$merged" ]]
+          echo "Merged commit \`$merged\`" >> "$GITHUB_STEP_SUMMARY"
+          git fetch origin main
+          [[ $(git rev-parse FETCH_HEAD) == "$merged" ]]
+          [[ $(git rev-parse "$merged^") == "$GITHUB_SHA" ]]
+          [[ $(git rev-parse "$merged^{tree}") == $(git rev-parse "$PR_HEAD_SHA^{tree}") ]]
+          git checkout --detach "$merged"
+      - run: make release
+      - name: Run AppKit regression tests
+        run: make smoke
+        timeout-minutes: 3
+      - name: Tag the verified commit and publish the release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          [[ $(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha) == $(git rev-parse HEAD) ]]
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            push origin "HEAD:refs/tags/$tag"
           notes=".github/releases/$tag.md"
           args=(--generate-notes)
           if [[ -f "$notes" ]]; then args=(--notes-file "$notes"); fi

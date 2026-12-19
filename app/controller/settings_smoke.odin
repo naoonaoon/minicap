@@ -34,17 +34,8 @@ when SMOKE {
         send_hotkey(2, true)
         send_hotkey(2, false)
         assert(!busy)
-        c.send(options.limit, "setIntegerValue:", int(1))
-        assert(validate_settings() == 1)
-        assert(c.msg(bool, c.obj(options.message, "stringValue"), "hasPrefix:", c.ns("Saving removes")))
-        assert(c.msg(int, options.shortcut, "indexOfSelectedItem") == binding)
         original := history.limit
-        for invalid in ([]string{"", "0", "5001", "12.5", "10x"}) {
-            c.send(options.limit, "setStringValue:", c.ns(invalid))
-            c.send(c.obj(c.cls("NSNotificationCenter"), "defaultCenter"),
-                   "postNotificationName:object:", c.ns("NSControlTextDidChangeNotification"), options.limit)
-            assert(!c.msg(bool, options.save_button, "isEnabled"))
-        }
+        check_limit_input()
         c.send(options.language, "selectItemAtIndex:", int(1))
         c.send(controller, "cancelSettings")
         settings()

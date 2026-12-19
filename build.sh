@@ -14,11 +14,19 @@ echo "$compiler"
 mode=${1:-release}
 bundle=build/MiniCap.app
 flags=(-o:speed -source-code-locations:filename "-path-prefix-map:$PWD=." "-path-prefix-map:$(dirname "$ODIN")=odin")
+vet=(-vet-semicolon -vet-nil-deref -vet-uninitialized)
 case "$mode" in
+    lint)
+        "$ODIN" check app/controller -define:SMOKE=true -vet "${vet[@]}"
+        # Release omits the imports inside smoke-only code.
+        "$ODIN" check app/controller -vet-unused-variables -vet-shadowing -vet-when-shadowing \
+            -vet-cast -vet-using-stmt "${vet[@]}"
+        exit 0
+        ;;
     test)
         find app model -name '*_test.odin' -exec dirname {} \; | sort -u |
         while IFS= read -r package; do
-            "$ODIN" test "$package" -out:build/tests
+            "$ODIN" test "$package" -vet "${vet[@]}" -out:build/tests
         done
         exit 0
         ;;
@@ -30,7 +38,7 @@ case "$mode" in
         if [[ -n ${SMOKE_BATCHES:-} ]]; then flags+=("-define:SMOKE_BATCHES=$SMOKE_BATCHES"); fi
         ;;
     release) ;;
-    *) echo "Usage: ./build.sh [test|debug|smoke|release]" >&2; exit 2 ;;
+    *) echo "Usage: ./build.sh [lint|test|debug|smoke|release]" >&2; exit 2 ;;
 esac
 
 plist="$bundle/Contents/Info.plist"

@@ -30,7 +30,7 @@ Keep each Odin file within 80 physical lines, including comments and blank lines
 
 ## Testing
 
-Run `make test` to check the 80-line limit and run Odin’s `core:testing` suite in each package with `*_test.odin` files under `model/` or `app/`. Add behavior-focused `@(test)` procedures to `model/*_test.odin`, following names such as `snapshot_roundtrip`.
+Run `make check-lines` for the 80-line limit. Run `make lint` for that limit and Odin vet in both app modes. Run `make test` to include these checks and run Odin’s `core:testing` suite in each package with `*_test.odin` files under `model/` or `app/`. Add behavior-focused `@(test)` procedures to `model/*_test.odin`, following names such as `snapshot_roundtrip`.
 
 For changes to the app or macOS bindings, run the GUI checks in `app/controller/*_smoke.odin` from a desktop session.
 
@@ -43,6 +43,12 @@ CI runs `make release`, which includes `make test`, then `make smoke` on pull re
 Run `make smoke SMOKE_BATCHES=100` for a longer storage test. Each batch queues an image save and thumbnail, deletes the image from history, then records 16 copies while the writer is suspended. After both queues drain, the test checks the restored order, file removal and release of the thumbnail view.
 
 Keep `model/testdata/legacy/` unchanged. Its synthetic history comes from the writer at `19d7976`. The model test checks the original records and a round trip. The GUI test verifies that the PNG still copies with the same bytes.
+
+### Pull request evidence
+
+Features and fixes need a new or updated behavior assertion. Name its file and expected result in the PR template. For a fix, apply the regression test alone to the base, record the failure, then record the same test passing with the fix. Use synthetic inputs only.
+
+An exception needs a specific existing test or an explanation of why behavior stays the same. An independent maintainer must check the claim and approve the latest commit. Rerun Build after approval. Docs-only changes may skip local app tests. CI runs on every PR. See [Verification](docs/verification.md) for reproduction commands and merge rules.
 
 ### Manual desktop checks
 
@@ -61,5 +67,5 @@ Use short, imperative subjects such as `Preserve selection after merge preview`.
 Use SemVer. Keep the initial prototype at v0.1.0, use v0.1.x for fixes, v0.2.0 and later minors for features, and v1.0.0 for stability.
 
 1. Merge the changes to ship after CI passes. For custom release notes, include `.github/releases/vX.Y.Z.md`. Otherwise GitHub generates the notes.
-2. Follow [Publish MiniCap](docs/release.md) to run **Release** on main as @naoonaoon. Enter a new version. Actions updates the bundle version and both READMEs, tests the commit, then pushes main and the tag together. Never replace a tag, release, or asset.
+2. Follow [Publish MiniCap](docs/release.md) to run **Release** on main as @naoonaoon. Enter a new version. Actions updates the bundle version and both READMEs, merges the version PR after verification, then tests and tags the merged commit. Never replace a tag, release, or asset.
 3. Check the Homebrew result in the run summary. Follow the same guide for manual recovery if the tap update failed or was skipped.

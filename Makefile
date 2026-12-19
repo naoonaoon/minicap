@@ -1,5 +1,5 @@
 .NOTPARALLEL:
-.PHONY: build debug run test check-lines smoke release clean
+.PHONY: build debug run test lint check-lines smoke release clean
 build:
 	./build.sh release
 
@@ -13,7 +13,11 @@ check-lines:
 	find . -name .git -prune -o -path ./build -prune -o -type f -name '*.odin' \
 	    -exec awk 'FNR == 81 { print FILENAME " exceeds 80 lines"; bad = 1 } END { exit bad }' {} +
 
-test: check-lines
+lint: check-lines
+	./build.sh lint
+
+test: lint
+	bash packaging/check-coverage-test.sh
 	./build.sh test
 
 smoke:
