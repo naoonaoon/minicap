@@ -11,7 +11,7 @@ handle :: proc(event: c.Obj) -> bool {
     key := ui.Panel_Key(c.msg(u16, event, "keyCode"))
     question := (mods == ui.SHIFT_MASK || mods == 0) && c.str(c.obj(event, "charactersIgnoringModifiers")) == "?"
     if guide != nil {
-        if key == .Escape || question && !c.msg(bool, event, "isARepeat") { close_guide() }
+        guide_key(key, mods, question, c.msg(bool, event, "isARepeat"))
         return true
     }
     if editor == nil && question && c.msg(bool, preview, "isHidden") {

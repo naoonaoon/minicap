@@ -11,12 +11,12 @@ when SMOKE {
     row_color :: proc(row: int) -> c.Obj {
         return c.obj(c.obj(table, "rowViewAtRow:makeIfNecessary:", row, true), "backgroundColor")
     }
-    segment_children :: proc(control: c.Obj) -> c.Obj {
+    segment_children :: proc(control: c.Obj, expected := 5) -> c.Obj {
         children := c.obj(control, "accessibilityChildren")
         if c.msg(int, children, "count") == 1 {
             children = c.obj(c.obj(children, "firstObject"), "accessibilityChildren")
         }
-        assert(c.msg(int, children, "count") == 5)
+        assert(c.msg(int, children, "count") == expected)
         return children
     }
 

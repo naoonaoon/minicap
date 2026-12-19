@@ -45,6 +45,8 @@ when SMOKE {
         assert(footer_has("2件選択"))
         assert(press("?", smoke_shift))
         assert(c.str(c.obj(guide, "title")) == "ショートカット")
+        assert(press("→") && has_label(guide_body, "検索を終了"))
+        assert(press("→") && has_label(guide_body, "区切りなし"))
         assert(press("\x1b") && selected_row() == 1 && len(history.selected) == 2)
         japanese = false
         translate_panel()
