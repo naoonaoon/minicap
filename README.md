@@ -102,6 +102,12 @@ Right-click the menu bar icon to **Pause recording**, **Skip next copy**, or **C
 
 Right-click the menu bar icon and choose **Quit MiniCap**. Run `brew uninstall naoonaoon/tap/minicap` for Homebrew installations. For manual installations, move **MiniCap.app** to the Trash. To erase saved history, also move `~/Library/Application Support/MiniCap/` to the Trash.
 
+## Contributing
+
+[日本語版のコントリビューターガイド](CONTRIBUTING.ja.md)
+
+See the [contributor guide](CONTRIBUTING.md) to report a bug, propose a change, or test and submit a pull request.
+
 ## License
 
 [MIT](LICENSE). Built with [Odin](https://github.com/odin-lang/Odin).
