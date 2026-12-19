@@ -2,7 +2,7 @@
 
 **Copy several items, then paste them one at a time with Cmd+V.**
 
-MiniCap is a keyboard-first clipboard manager for the macOS menu bar. It keeps text, URLs, and images on your Mac. Search your history, pin items, or merge text and URLs before pasting. **v0.1.1 is a maintenance pre-release.**
+MiniCap is a keyboard-first clipboard manager for the macOS menu bar. It keeps text, URLs, and images on your Mac. Search your history, pin items, or merge text and URLs before pasting. **v0.1.2 is a maintenance pre-release.**
 
 ## Try a paste queue
 
@@ -40,10 +40,10 @@ In Finder, press `Cmd+Shift+G` and enter the path printed by `brew --prefix mini
 
 ### Prebuilt app
 
-Download `MiniCap-v0.1.1-macos-arm64.zip` and `checksums.txt` from the [v0.1.1 pre-release](https://github.com/naoonaoon/minicap/releases/tag/v0.1.1). Run this command in the download directory and compare the digest with the corresponding line in `checksums.txt`.
+Download `MiniCap-v0.1.2-macos-arm64.zip` and `checksums.txt` from the [v0.1.2 pre-release](https://github.com/naoonaoon/minicap/releases/tag/v0.1.2). Run this command in the download directory and compare the digest with the corresponding line in `checksums.txt`.
 
 ```sh
-shasum -a 256 MiniCap-v0.1.1-macos-arm64.zip
+shasum -a 256 MiniCap-v0.1.2-macos-arm64.zip
 ```
 
 If the digest matches, unzip the archive and move **MiniCap.app** to **Applications** before opening it. The app has an ad hoc signature. Apple has not notarized it. macOS may warn or block the first launch. If blocked, use the source build below.
@@ -55,7 +55,7 @@ Install Xcode Command Line Tools. The build fetches Odin `dev-2026-12` and verif
 ```sh
 git clone https://github.com/naoonaoon/minicap.git
 cd minicap
-git checkout v0.1.1
+git checkout v0.1.2
 make test
 make build
 ```
