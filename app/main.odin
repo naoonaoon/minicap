@@ -1,184 +1,121 @@
 package main
 
+import "base:intrinsics"
 import "base:runtime"
 import m "../model"
 
-foreign import native "../build/native.a"
-foreign native {
-    run_app :: proc "c" () ---
+SMOKE :: #config(SMOKE, false)
+
+foreign import cocoa "system:Cocoa.framework"
+foreign cocoa {
+    NSBeep :: proc "c" () ---
+    NSTemporaryDirectory :: proc "c" () -> Obj ---
+    NSSearchPathForDirectoriesInDomains :: proc "c" (directory, domain: int, expand: bool) -> Obj ---
 }
 
-history := m.History{limit=500}
-rows: [dynamic]int
-queue: m.Queue
+app, controller, panel_class, status, prefs, key_monitor: Obj
+binding: int
 
 main :: proc() {
-    run_app()
+    pool := pool_push()
+    defer pool_pop(pool)
+    app = obj(cls("NSApplication"), "sharedApplication")
+    msg(bool, app, "setActivationPolicy:", int(1)) // Accessory
+
+    panel_class = objc_allocateClassPair(cls("NSPanel"), "MiniCapPanel", 0)
+    method(panel_class, "canBecomeKeyWindow", can_become_key, "B@:")
+    objc_registerClassPair(panel_class)
+
+    class := objc_allocateClassPair(cls("NSObject"), "MiniCapController", 0)
+    method(class, "applicationDidFinishLaunching:", launch, "v@:@")
+    method(class, "applicationWillTerminate:", terminate, "v@:@")
+    method(class, "poll:", timer_fired, "v@:@")
+    method(class, "paste", paste, "v@:")
+    ui_methods(class)
+    objc_registerClassPair(class)
+    controller = obj(class, "new")
+    send(app, "setDelegate:", controller)
+    send(app, "run")
+    release(controller)
     m.cancel(&queue)
     delete(rows)
     m.destroy(&history)
 }
 
-// AppKit borrows these slices until the next mutation on the main thread.
-View :: struct {
-    value, source: string,
-    rank: int,
-    kind: m.Kind,
-    pinned: bool,
+can_become_key :: proc "c" (self, cmd: Obj) -> bool { return true }
+
+front_app :: proc() -> Obj {
+    when SMOKE { if simulate_focus_loss { return nil } }
+    return obj(obj(cls("NSWorkspace"), "sharedWorkspace"), "frontmostApplication")
 }
 
-@(export)
-mc_record :: proc "c" (data: [^]byte, size: int, source: cstring, kind: m.Kind) {
+failure :: proc() {
+    send(obj(status, "button"), "setTitle:", ns("!"))
+}
+
+launch :: proc "c" (self, cmd, note: Obj) {
     context = runtime.default_context()
-    m.record(&history,string(data[:size]),string(source),kind,false)
-}
+    bar := obj(cls("NSStatusBar"), "systemStatusBar")
+    status = retain(obj(bar, "statusItemWithLength:", f64(-2)))
+    button := obj(status, "button")
+    send(button, "setTarget:", controller)
+    send(button, "setAction:", sel("statusClick:"))
+    msg(int, button, "sendActionOn:", int(1<<2 | 1<<4))
 
-@(export)
-mc_search :: proc "c" (query: cstring, filter: m.Filter) -> int {
-    context = runtime.default_context()
-    m.search(&history,string(query),filter,&rows)
-    return len(rows)
-}
-
-@(export)
-mc_count :: proc "c" () -> int { return len(history.items) }
-
-@(export)
-mc_get :: proc "c" (row: int, out: ^View) -> bool {
-    context = runtime.default_context()
-    if row < 0 || row >= len(rows) { return false }
-    i := rows[row]
-    if i >= len(history.items) { return false }
-    e := history.items[i]
-    out^ = View{e.value,e.source,m.rank(&history,e.id),e.kind,e.pinned}
-    return true
-}
-
-@(export)
-mc_toggle :: proc "c" (row: int) {
-    context = runtime.default_context()
-    if row >= 0 && row < len(rows) { m.toggle(&history,rows[row]) }
-}
-
-@(export)
-mc_selected :: proc "c" () -> int { return len(history.selected) }
-
-@(export)
-mc_reset :: proc "c" () {
-    context = runtime.default_context()
-    clear(&history.selected)
-}
-
-@(export)
-mc_start :: proc "c" () {
-    context = runtime.default_context()
-    m.start(&queue,&history)
-    mc_reset()
-}
-
-@(export)
-mc_next :: proc "c" (out: ^View) -> int {
-    context = runtime.default_context()
-    n := m.remaining(&queue)
-    if n > 0 {
-        c := queue.clips[queue.cursor]
-        out^ = View{value=c.value,kind=c.kind}
-    }
-    return n
-}
-
-@(export)
-mc_advance :: proc "c" (cancel: bool) -> bool {
-    context = runtime.default_context()
-    if cancel { return m.cancel(&queue) }
-    return m.advance(&queue)
-}
-
-SliceConsumer :: #type proc "c" (target: rawptr, value: ^string)
-
-// Queue clips own their values even after their history entries are evicted.
-@(export)
-mc_images :: proc "c" (target: rawptr, add: SliceConsumer) {
-    for &e in history.items {
-        if e.kind == .Image { add(target,&e.value) }
-    }
-    for &clip in queue.clips {
-        if clip.kind == .Image { add(target,&clip.value) }
-    }
-}
-
-@(export)
-mc_merge :: proc "c" (sep: cstring, target: rawptr, consume: SliceConsumer) -> bool {
-    context = runtime.default_context()
-    result, ok := m.merge(&history,string(sep))
-    if !ok { return false }
-    defer delete(result)
-    consume(target,&result)
-    return true
-}
-
-@(export)
-mc_load :: proc "c" (path: cstring) -> bool {
-    context = runtime.default_context()
-    return m.restore(&history,string(path))
-}
-
-Snapshot :: struct { entries: []m.Stored, count: int }
-
-@(export)
-mc_snapshot :: proc "c" () -> ^Snapshot {
-    context = runtime.default_context()
-    s := new(Snapshot)
-    s.entries = m.snapshot(&history)
-    s.count = len(s.entries)
-    return s
-}
-
-@(export)
-mc_omit_image :: proc "c" (s: ^Snapshot, name: cstring) {
-    context = runtime.default_context()
-    for e,i in s.entries[:s.count] {
-        if e.kind == i32(m.Kind.Image) && e.value == string(name) {
-            // Keep omitted entries in the allocation for free_snapshot.
-            copy(s.entries[i:s.count-1],s.entries[i+1:s.count])
-            s.count -= 1
-            s.entries[s.count] = e
-            return
-        }
-    }
-}
-
-@(export)
-mc_save :: proc "c" (s: ^Snapshot, path: cstring) -> bool {
-    context = runtime.default_context()
-    defer free(s)
-    defer m.free_snapshot(s.entries)
-    return m.save(s.entries[:s.count],string(path))
-}
-
-@(export)
-mc_limit :: proc "c" (limit: int) {
-    context = runtime.default_context()
-    history.limit = clamp(limit,1,5000)
-    m.trim(&history)
-}
-
-@(export)
-mc_clear :: proc "c" () {
-    context = runtime.default_context()
-    m.destroy_history_items(&history)
-    clear(&rows)
-}
-
-@(export)
-mc_edit :: proc "c" (row: int, pin: bool) {
-    context = runtime.default_context()
-    if row < 0 || row >= len(rows) { return }
-    i := rows[row]
-    if pin {
-        history.items[i].pinned = !history.items[i].pinned
-        m.trim(&history)
+    root: Obj
+    when SMOKE {
+        board = retain(obj(cls("NSPasteboard"), "pasteboardWithUniqueName"))
+        uuid := obj(obj(cls("NSUUID"), "UUID"), "UUIDString")
+        root = obj(NSTemporaryDirectory(), "stringByAppendingPathComponent:", uuid)
+        prefs = obj(obj(cls("NSUserDefaults"), "alloc"), "initWithSuiteName:", uuid)
+        send(prefs, "setInteger:forKey:", int(1), ns("binding"))
     } else {
-        m.remove(&history,i)
+        board = retain(obj(cls("NSPasteboard"), "generalPasteboard"))
+        prefs = retain(obj(cls("NSUserDefaults"), "standardUserDefaults"))
+        support := obj(NSSearchPathForDirectoriesInDomains(14, 1, true), "firstObject")
+        root = obj(support, "stringByAppendingPathComponent:", ns("MiniCap"))
+    }
+    send(prefs, "registerDefaults:", dict(ns("limit"), num(500)))
+    send(prefs, "registerDefaults:", dict(ns("exclude"), ns("")))
+    binding = msg(int, prefs, "integerForKey:", ns("binding"))
+    set_limit(msg(int, prefs, "integerForKey:", ns("limit")))
+    init_store(root)
+    set_paused(msg(bool, prefs, "boolForKey:", ns("paused")))
+    build_menu()
+    timer := obj(cls("NSTimer"), "scheduledTimerWithTimeInterval:target:selector:userInfo:repeats:",
+                 f64(0.4), controller, sel("poll:"), Obj(nil), true)
+    send(timer, "setTolerance:", f64(0.08))
+    install_hotkeys()
+    monitor := intrinsics.objc_block(filter_key)
+    key_monitor = retain(obj(cls("NSEvent"), "addLocalMonitorForEventsMatchingMask:handler:", int(1<<10), monitor))
+    when SMOKE { start_smoke() }
+}
+
+filter_key :: proc "c" (event: Obj) -> Obj {
+    context = runtime.default_context()
+    return handle(event) ? nil : event
+}
+
+terminate :: proc "c" (self, cmd, note: Obj) {
+    context = runtime.default_context()
+    when SMOKE { assert(smoke_finished, "Smoke tests terminated early") }
+    if key_monitor != nil {
+        send(cls("NSEvent"), "removeMonitor:", key_monitor)
+        release(key_monitor)
+        key_monitor = nil
+    }
+    flush()
+}
+
+timer_fired :: proc "c" (self, cmd, timer: Obj) {
+    context = runtime.default_context()
+    poll()
+}
+
+poll :: proc() {
+    switch capture() {
+    case .Skipped: update_status()
+    case .Recorded: if msg(bool, panel, "isVisible") { refresh() }
+    case .Ignored:
     }
 }

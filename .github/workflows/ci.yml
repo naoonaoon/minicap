@@ -18,6 +18,9 @@ jobs:
         with:
           persist-credentials: false
       - run: make release
+      - name: Run AppKit regression tests
+        run: make smoke
+        timeout-minutes: 3
 
   release:
     if: github.event_name == 'push' && github.ref_type == 'tag'
@@ -32,6 +35,9 @@ jobs:
           persist-credentials: false
       - run: ./packaging/package.sh --check-tag
       - run: make release
+      - name: Run AppKit regression tests
+        run: make smoke
+        timeout-minutes: 3
       - name: Publish a new release
         env:
           GH_TOKEN: ${{ github.token }}

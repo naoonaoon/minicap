@@ -22,4 +22,4 @@ release: test build
 
 clean:
 	rm -rf build/MiniCap.app build/MiniCapDebug.app build/MiniCapSmoke.app build/toolchain build/dist
-	rm -f build/native.o build/native.a build/tests
+	rm -f build/tests

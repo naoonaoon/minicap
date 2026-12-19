@@ -13,12 +13,15 @@ echo "$compiler"
 
 mode=${1:-release}
 bundle=build/MiniCap.app
-cflags=(-O2)
 flags=(-o:speed -source-code-locations:filename "-path-prefix-map:$PWD=." "-path-prefix-map:$(dirname "$ODIN")=odin")
 case "$mode" in
     test) exec "$ODIN" test model -out:build/tests ;;
-    debug) bundle=build/MiniCapDebug.app; cflags=(-O0 -g); flags=(-debug -o:none) ;;
-    smoke) bundle=build/MiniCapSmoke.app; cflags+=(-DSMOKE) ;;
+    debug) bundle=build/MiniCapDebug.app; flags=(-debug -o:none) ;;
+    smoke)
+        bundle=build/MiniCapSmoke.app
+        flags+=(-define:SMOKE=true)
+        if [[ -n ${SMOKE_BATCHES:-} ]]; then flags+=("-define:SMOKE_BATCHES=$SMOKE_BATCHES"); fi
+        ;;
     release) ;;
     *) echo "Usage: ./build.sh [test|debug|smoke|release]" >&2; exit 2 ;;
 esac
@@ -35,10 +38,7 @@ if [[ $mode == smoke ]]; then
     plutil -replace CFBundleIdentifier -string local.naon.minicap.smoke "$plist"
 fi
 cp LICENSE "$bundle/Contents/Resources/LICENSE"
-clang -arch arm64 -fobjc-arc -Wall "${cflags[@]}" -c app/native.m -o build/native.o
-ar rcs build/native.a build/native.o
-"$ODIN" build app -minimum-os-version:14.0 "${flags[@]}" -out:"$exe" \
-    -extra-linker-flags:"-framework Cocoa -framework Carbon -framework ApplicationServices -framework ImageIO"
+"$ODIN" build app -minimum-os-version:14.0 "${flags[@]}" -out:"$exe"
 codesign --force --sign "${MINICAP_SIGN_IDENTITY:--}" "$bundle"
 codesign --verify --strict "$bundle"
 plutil -lint "$plist"
