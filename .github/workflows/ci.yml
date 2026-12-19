@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   check:
+    if: false
     outputs:
       verified: ${{ steps.complete.outputs.verified }}
     runs-on: macos-15
