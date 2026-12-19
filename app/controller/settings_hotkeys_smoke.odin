@@ -7,13 +7,25 @@ import c "../cocoa"
 import keys "../delivery"
 
 when SMOKE {
-    check_settings_hotkeys :: proc() {
-        original := binding
+    check_shortcut_retry :: proc(expected: string) {
+        button := c.obj(status, "button")
+        assert(c.str(c.obj(button, "title")) == expected)
+        assert(binding == 1)
         assert(open_key != nil && keys.UnregisterEventHotKey(open_key) == 0)
         open_key = nil
+        conflict: c.Obj
+        assert(keys.register_key(0x0b, keys.CMD_KEY|keys.SHIFT_KEY, 9, true, &conflict))
+        register_open()
+        assert(open_key == nil && c.str(c.obj(button, "title")) == "!")
+        assert(keys.UnregisterEventHotKey(conflict) == 0)
         settings()
         c.send(controller, "saveSettings")
-        assert(binding == original && open_key != nil)
+        assert(binding == 1 && open_key != nil)
+        assert(c.str(c.obj(button, "title")) == expected)
+    }
+
+    check_settings_hotkeys :: proc() {
+        check_shortcut_retry("")
 
         send_hotkey(2, true)
         settings()
