@@ -2,22 +2,24 @@ package main
 
 import "base:runtime"
 import "core:fmt"
+import m "../../model"
 import c "../cocoa"
 
 help_button: c.Obj
 footer_searching: bool
 footer_message: bool
 
-shortcut_hint :: proc(buffer: []u8, merging, searching: bool, count: int) -> string {
+shortcut_hint :: proc(buffer: []u8, merging, searching: bool, h: ^m.History) -> string {
     if merging { return tr("Esc  Back        ↵  Paste", "Esc  戻る        ↵  貼り付け") }
+    count := len(h.selected)
     if count == 0 {
         if !searching { return "" }
         return tr("Esc  Back        Ctrl+S  Select        ↵  Copy", "Esc  戻る        Ctrl+S  選択        ↵  コピー")
     }
     mod := searching ? "Ctrl+" : ""
-    if count == 1 {
-        return fmt.bprintf(buffer, tr("1 selected        %sS  Select        ↵  Queue",
-                                     "1件選択        %sS  選択        ↵  キュー開始"), mod)
+    if count == 1 || !m.can_merge(h) {
+        return fmt.bprintf(buffer, tr("%d selected        %sS  Select        ↵  Queue",
+                                     "%d件選択        %sS  選択        ↵  キュー開始"), count, mod)
     }
     return fmt.bprintf(buffer, tr("%d selected        %sS  Select        %sM  Merge        ↵  Queue",
                                  "%d件選択        %sS  選択        %sM  結合        ↵  キュー開始"), count, mod, mod)
@@ -30,7 +32,7 @@ show_message :: proc(message: string) {
     buffer: [256]u8
     text := message
     if !footer_message {
-        text = shortcut_hint(buffer[:], merging, footer_searching, len(history.selected))
+        text = shortcut_hint(buffer[:], merging, footer_searching, &history)
     }
     c.send(footer, "setStringValue:", c.ns(text))
     c.send(footer, "setHidden:", text == "")

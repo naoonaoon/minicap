@@ -51,12 +51,11 @@ start :: proc(q: ^Queue, h: ^History) {
 }
 
 merge :: proc(h: ^History, separator: string) -> (string, bool) {
-    if len(h.selected) == 0 { return "",false }
+    if !can_merge(h) { return "",false }
     parts := make([]string,len(h.selected))
     defer delete(parts)
     for e in h.items {
         if r := rank(h,e.id); r > 0 {
-            if e.kind == .Image { return "",false }
             parts[r-1] = e.value
         }
     }

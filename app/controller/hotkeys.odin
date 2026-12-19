@@ -41,7 +41,10 @@ hotkey :: proc "c" (handler, event, data: c.Obj) -> i32 {
             first: View
             if ready && next_view(&first) > 0 { put(c.ns(first.value), first.kind, .Queued) }
         }
-    case 3: if down { cancel_queue() }
+    case 3:
+        if down {
+            if guide != nil { close_guide() } else { cancel_queue() }
+        }
     }
     return 0
 }
