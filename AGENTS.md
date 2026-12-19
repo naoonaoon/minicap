@@ -37,7 +37,7 @@ For changes to the app or macOS bindings, run the GUI checks in `app/smoke.odin`
 make smoke
 ```
 
-CI runs `make release`, which includes `make test`, then `make smoke` on pull requests, main and release tags. The smoke app uses temporary storage and a private pasteboard. It simulates permission checks, loss of focus and key delivery. Never log clipboard contents.
+CI runs `make release`, which includes `make test`, then `make smoke` on pull requests and pushes to main. The manual Release workflow repeats both checks before it creates a tag. The smoke app uses temporary storage and a private pasteboard. It simulates permission checks, loss of focus and key delivery. Never log clipboard contents.
 
 Run `make smoke SMOKE_BATCHES=100` for a longer storage test. Each batch queues an image save and thumbnail, deletes the image from history, then records 16 copies while the writer is suspended. After both queues drain, the test checks the restored order, file removal and release of the thumbnail view.
 
@@ -60,5 +60,5 @@ Use short, imperative subjects such as `Preserve selection after merge preview`.
 Use SemVer. Keep the initial prototype at v0.1.0, use v0.1.x for fixes, v0.2.0 and later minors for features, and v1.0.0 for stability.
 
 1. Change `CFBundleShortVersionString` in `app/Info.plist`. Add optional notes at `.github/releases/vX.Y.Z.md`. Update versioned README links. Commit, run `make release`, and merge to main after CI passes.
-2. From the verified main commit, run `git tag vX.Y.Z` and `git push origin vX.Y.Z`. The workflow marks v0 releases as pre-releases. Never replace a published tag or asset.
-3. Download the release assets with `gh release download vX.Y.Z --dir build/tap-update` into an empty directory. Run `(cd build/tap-update && shasum -a 256 -c checksums.txt)`. Review and copy `minicap.rb` into `Formula/` in a checkout of `naoonaoon/homebrew-tap`, then commit and push there. Test a fresh install and `brew test naoonaoon/tap/minicap`.
+2. Follow [Publish MiniCap](docs/release.md) to run **Release** on main as @naoonaoon. Never replace a tag, release, or asset.
+3. Update and test the Homebrew tap as described in the same guide.
