@@ -26,7 +26,7 @@
 
 ## Homebrew でインストール
 
-**Apple シリコン搭載 Mac · macOS 14 以降** · v0.3.0 プレリリース版
+**Apple シリコン搭載 Mac · macOS 14 以降** · v0.3.1 プレリリース版
 
 ```sh
 brew install naoonaoon/tap/minicap
@@ -51,10 +51,10 @@ Finder で `Cmd+Shift+G` を押し、`brew --prefix minicap` の実行結果を�
 <details>
 <summary>配布版</summary>
 
-[v0.3.0 のリリースページ](https://github.com/naoonaoon/minicap/releases/tag/v0.3.0)から `MiniCap-v0.3.0-macos-arm64.zip` と `checksums.txt` をダウンロードします。保存先で次のコマンドを実行し、結果が `checksums.txt` の該当行と一致することを確認します。
+[v0.3.1 のリリースページ](https://github.com/naoonaoon/minicap/releases/tag/v0.3.1)から `MiniCap-v0.3.1-macos-arm64.zip` と `checksums.txt` をダウンロードします。保存先で次のコマンドを実行し、結果が `checksums.txt` の該当行と一致することを確認します。
 
 ```sh
-shasum -a 256 MiniCap-v0.3.0-macos-arm64.zip
+shasum -a 256 MiniCap-v0.3.1-macos-arm64.zip
 ```
 
 一致したら ZIP を展開し、**MiniCap.app** を **アプリケーション** に移して起動します。配布版はアドホック署名済みで、Apple の公証は受けていません。初回起動時に警告が出ることがあります。macOS が起動をブロックした場合は、次の手順でソースからビルドしてください。
@@ -69,7 +69,7 @@ Xcode Command Line Tools をインストールします。ビルド時に Odin `
 ```sh
 git clone https://github.com/naoonaoon/minicap.git
 cd minicap
-git checkout v0.3.0
+git checkout v0.3.1
 make test
 make build
 ```
