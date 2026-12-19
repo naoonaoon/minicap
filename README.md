@@ -1,12 +1,33 @@
 # MiniCap
 
-**Copy several items, then paste them one at a time with Cmd+V.**
+English · [日本語](README.ja.md)
 
-MiniCap is a keyboard-first clipboard manager for the macOS menu bar. It keeps text, URLs, and images on your Mac. Search your history, pin items, or merge text and URLs before pasting. **v0.2.0 is a pre-release.**
+**Copy several items, then paste them one at a time with `Cmd+V`.**
+
+MiniCap is a menu bar clipboard manager. It keeps text, URLs, and images on your Mac. Search your history, pin items, or merge text and URLs before pasting.
+
+## Install with Homebrew
+
+You need an **Apple Silicon Mac running macOS 14 or later**. MiniCap v0.2.0 is a pre-release. Install Xcode Command Line Tools with `xcode-select --install` if needed.
+
+```sh
+brew install naoonaoon/tap/minicap
+open "$(brew --prefix minicap)/libexec/MiniCap.app"
+```
+
+Look for MiniCap in the menu bar. Run one copy at a time. The [Homebrew formula](https://github.com/naoonaoon/homebrew-tap) builds locally with a temporary Odin compiler.
+
+If Homebrew requires explicit trust, run `brew tap naoonaoon/tap`, review the formula, then run `brew trust --formula naoonaoon/tap/minicap` and retry installation.
+
+[Download the app or build from source](#other-installation-options).
 
 ## Try a paste queue
 
-After installation, grant [direct paste permission](#permissions). Copy each of these fictional values separately, about a second apart.
+![Select an email address and a surname, then press Cmd+V in each field to paste them in order.](docs/media/paste-queue.gif)
+
+[Download the MP4](docs/media/paste-queue.mp4?raw=true)
+
+Copy these fictional values one line at a time. Wait about a second between copies. Allow clipboard access if macOS asks.
 
 ```text
 Mina
@@ -14,27 +35,20 @@ Rivera
 mina@example.com
 ```
 
-1. Focus the email field in a form. Press `Cmd+Shift+V`.
-2. Press `s` on **mina@example.com**, then `j` and `s` on **Rivera**.
+**Try copy-only mode without Accessibility access.** Press `Cmd+Shift+V`. Press `j` twice to highlight **Mina**. Press `Enter` without pressing `s`. In a blank document, press `Cmd+V` to paste **Mina**.
+
+**To paste a queue**, grant [Accessibility access](#permissions).
+
+1. Click the email field in a form. Press `Cmd+Shift+V`.
+2. Press `s` on **mina@example.com**. Press `j` to move to **Rivera**, then `s` to select it.
 3. Press `Enter`. The queue shows **2 left**.
-4. Press `Cmd+V` in the email field. Move to the surname field and press `Cmd+V` again.
+4. Press `Cmd+V` to paste **mina@example.com**. When the queue shows **1 left**, move to the surname field and press `Cmd+V` to paste **Rivera**.
 
-The first paste inserts `mina@example.com`. The second inserts `Rivera`, then normal paste resumes. New copies leave the queue intact.
+Normal paste resumes when the queue is empty. New copies leave the queue intact.
 
-## Install
+## Other installation options
 
-Use an Apple Silicon Mac running macOS 14 or later. MiniCap appears in the menu bar. Run one copy at a time.
-
-### Homebrew
-
-Install Xcode Command Line Tools with `xcode-select --install` if needed. The formula builds locally using a temporary Odin compiler. Review the [tap](https://github.com/naoonaoon/homebrew-tap) before trusting it if Homebrew prompts you.
-
-```sh
-brew install naoonaoon/tap/minicap
-open "$(brew --prefix minicap)/libexec/MiniCap.app"
-```
-
-If Homebrew requires explicit trust, run `brew tap naoonaoon/tap`, review the formula, then run `brew trust --formula naoonaoon/tap/minicap` and retry installation.
+### Reopen or upgrade a Homebrew installation
 
 In Finder, press `Cmd+Shift+G` and enter the path printed by `brew --prefix minicap`. Open **libexec**, then **MiniCap.app**. Quit MiniCap before running `brew upgrade naoonaoon/tap/minicap`, then open it again.
 
