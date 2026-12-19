@@ -99,14 +99,17 @@ pending_data :: proc(name: Obj) -> Obj {
     return nil
 }
 
+Save_Intent :: enum { Snapshot, Clear }
+
 Write_Job :: struct {
+    intent: Save_Intent,
     entries: []m.Stored,
     keep: Obj,
     images: []^Pending_Image,
     failed: bool,
 }
 
-save :: proc() {
+save :: proc(intent: Save_Intent = .Snapshot) {
     keep := obj(cls("NSMutableSet"),"set")
     for e in history.items {
         if e.kind == .Image { send(keep,"addObject:",ns(e.value)) }
@@ -120,9 +123,10 @@ save :: proc() {
             unordered_remove(&pending,i)
         }
     }
-    if !storage_ok { failure(); return }
+    if !storage_ok && intent != .Clear { failure(); return }
 
     job := new(Write_Job)
+    job.intent = intent
     job.entries = m.snapshot(&history)
     job.keep = retain(keep)
     job.images = make([]^Pending_Image,len(pending))
@@ -165,10 +169,11 @@ write_history :: proc "c" (data: Obj) {
     if !m.save(entries,string(msg(cstring,path,"fileSystemRepresentation"))) { job.failed = true; return }
     fm := obj(cls("NSFileManager"),"defaultManager")
     files := obj(fm,"contentsOfDirectoryAtPath:error:",directory,Obj(nil))
+    if files == nil { job.failed = true; return }
     for i in 0..<msg(int,files,"count") {
         file := obj(files,"objectAtIndex:",i)
         if m.valid_image(str(file)) && !msg(bool,job.keep,"containsObject:",file) {
-            _ = msg(bool,fm,"removeItemAtPath:error:",store_path(file),Obj(nil))
+            if !msg(bool,fm,"removeItemAtPath:error:",store_path(file),Obj(nil)) { job.failed = true }
         }
     }
 }
@@ -176,7 +181,21 @@ write_history :: proc "c" (data: Obj) {
 finish_write :: proc "c" (data: Obj) {
     context = runtime.default_context()
     job := cast(^Write_Job)data
-    if job.failed { failure() }
+    button := obj(status,"button")
+    warning :: "Some history may remain on disk. Try Clear history again."
+    if job.failed {
+        failure()
+        if job.intent == .Clear {
+            send(button,"setToolTip:",ns(warning))
+        }
+    } else if job.intent == .Clear {
+        if open_key != nil { send(button,"setTitle:",ns("")) }
+        if msg(bool,obj(button,"toolTip"),"isEqual:",ns(warning)) { send(button,"setToolTip:",Obj(nil)) }
+        if !storage_ok {
+            storage_ok = true
+            if len(history.items) > 0 { save() }
+        }
+    }
     for image in job.images { drop_image(image) }
     delete(job.images)
     free(job)

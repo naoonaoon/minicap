@@ -34,8 +34,10 @@ save :: proc(entries: []Stored, path: string) -> bool {
     defer delete(data)
     tmp := strings.concatenate({path,".tmp"})
     defer delete(tmp)
-    if os.write_entire_file(tmp,data,{.Read_User,.Write_User}) != nil { return false }
-    return os.rename(tmp,path) == nil
+    if os.write_entire_file(tmp,data,{.Read_User,.Write_User}) == nil &&
+       os.rename(tmp,path) == nil { return true }
+    if !os.is_dir(tmp) { os.remove(tmp) }
+    return false
 }
 
 valid_image :: proc(name: string) -> bool {

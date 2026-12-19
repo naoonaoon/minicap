@@ -199,3 +199,21 @@ delayed_paste_destination :: proc(t: ^testing.T) {
     p.pid = 0
     testing.expect(t,!can_deliver(p,0,7,4))
 }
+
+@(test)
+failed_save_removes_temporary_history :: proc(t: ^testing.T) {
+    folder, err := os.make_directory_temp("", "minicap-*", context.allocator)
+    if !testing.expect(t, err == nil) { return }
+    defer delete(folder)
+    defer os.remove(folder)
+    path := strings.concatenate({folder, "/history.json"})
+    defer delete(path)
+    tmp := strings.concatenate({path, ".tmp"})
+    defer delete(tmp)
+    defer os.remove(tmp)
+    if !testing.expect(t, os.make_directory(path) == nil) { return }
+    defer os.remove(path)
+    testing.expect(t, !save([]Stored{{value="synthetic"}}, path))
+    testing.expect(t, !os.exists(tmp))
+    testing.expect(t, os.exists(path))
+}

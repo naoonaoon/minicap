@@ -292,6 +292,62 @@ when SMOKE {
         assert(!busy && sent_keys == 0 && m.remaining(&queue) == 2)
         assert(visible(hud) && str(obj(hint, "stringValue")) == "2 left    B")
         fmt.println("Clipboard change and focus loss preserve the pending queue item OK")
+        send_hotkey(2, true)
+        send_hotkey(2, false)
+        assert(busy && board_text() == "B")
+        simulate_access = false
+        after(150, check_revoked_queue)
+    }
+
+    check_revoked_queue :: proc "c" (_: rawptr) {
+        context = runtime.default_context()
+        assert(!busy && sent_keys == 0 && board_text() == "B")
+        assert(m.remaining(&queue) == 0 && !visible(hud))
+        check_keys(true)
+        fmt.println("Permission revoked before queued paste leaves a copy and releases hotkeys OK")
+        simulate_access = true
+        show()
+        toggle(0)
+        toggle(1)
+        assert(press("\r"))
+        send_hotkey(2, true)
+        send_hotkey(2, false)
+        assert(busy)
+        show()
+        toggle(1)
+        toggle(0)
+        assert(press("\r"))
+        simulate_access = false
+        after(150, check_replacement_queue)
+    }
+
+    check_replacement_queue :: proc "c" (_: rawptr) {
+        context = runtime.default_context()
+        first: View
+        assert(!busy && sent_keys == 0 && next_view(&first) == 2 && first.value == "日本語ABC")
+        check_keys(false)
+        fmt.println("Stale permission check preserves the replacement queue OK")
+        simulate_access = true
+        send_hotkey(2, true)
+        send_hotkey(2, false)
+        assert(busy && board_text() == "日本語ABC")
+        simulate_focus_loss = true
+        simulate_access = false
+        after(150, check_revoked_without_focus)
+    }
+
+    check_revoked_without_focus :: proc "c" (_: rawptr) {
+        context = runtime.default_context()
+        simulate_focus_loss = false
+        assert(!busy && sent_keys == 0 && board_text() == "日本語ABC")
+        assert(m.remaining(&queue) == 0 && !visible(hud))
+        check_keys(true)
+        fmt.println("Revocation with focus loss releases both queue hotkeys OK")
+        simulate_access = true
+        show()
+        toggle(0)
+        toggle(1)
+        assert(press("\r"))
         test_step(0)
     }
 
@@ -356,6 +412,19 @@ when SMOKE {
         action, target := obj(table, "doubleAction"), obj(table, "target")
         assert(msg(bool, target, "respondsToSelector:", action))
         assert(msg(bool, table, "sendAction:to:", action, target))
+        assert(!visible(panel) && busy && board_text() == "日本語ABC")
+        simulate_access = false
+        after(150, check_revoked_once)
+    }
+
+    check_revoked_once :: proc "c" (_: rawptr) {
+        context = runtime.default_context()
+        assert(!busy && sent_keys == 4 && board_text() == "日本語ABC")
+        fmt.println("Permission revoked before double-click paste leaves a copy OK")
+        simulate_access = true
+        show()
+        select_row(1)
+        assert(msg(bool, table, "sendAction:to:", obj(table, "doubleAction"), obj(table, "target")))
         assert(!visible(panel) && busy && board_text() == "日本語ABC")
         after(150, check_storage)
     }
@@ -474,7 +543,7 @@ when SMOKE {
         flush()
         assert(search_rows("earlier", .All) == 1 && search_rows("excluded", .All) == 0 && search_rows("later", .All) == 1)
         check_images()
-        benchmark_panel()
+        check_clear_failure()
     }
 
     set_image :: proc(bytes, kind: Obj) {
