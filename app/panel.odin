@@ -7,6 +7,7 @@ import m "../model"
 foreign import appkit_ui "system:AppKit.framework"
 foreign appkit_ui {
     NSBackgroundColorAttributeName: Obj
+    NSParagraphStyleAttributeName: Obj
 }
 
 panel, search, table, footer, hud, hint, preview, preview_text, separators, scroll, filters: Obj
@@ -15,10 +16,26 @@ search_selection: Range
 NONACTIVATING_PANEL :: 1 << 7
 FULL_SCREEN_AUXILIARY :: 1 << 8
 NOT_FOUND :: max(int)
+ROW_GAP :: 4
 
 // Containers own the controls after addSubview: or setDocumentView:.
 make_view :: proc(name: cstring, frame: Rect) -> Obj {
     return auto_release(obj(obj(cls(name), "alloc"), "initWithFrame:", frame))
+}
+
+panel_content :: proc(window: Obj, radius: f64) -> (content: Obj, uses_glass: bool) {
+    original := obj(window, "contentView")
+    if cls("NSGlassEffectView") == nil { return original, false }
+
+    bounds := msg(Rect, original, "bounds")
+    glass := make_view("NSGlassEffectView", bounds)
+    send(glass, "setCornerRadius:", radius)
+    content = make_view("NSView", bounds)
+    send(glass, "setContentView:", content)
+    send(window, "setOpaque:", false)
+    send(window, "setBackgroundColor:", obj(cls("NSColor"), "clearColor"))
+    send(window, "setContentView:", glass)
+    return content, true
 }
 
 add_label :: proc(parent: Obj, text: string, frame: Rect) -> Obj {
@@ -54,7 +71,7 @@ build_panel :: proc() {
     send(panel, "setHidesOnDeactivate:", false)
     send(panel, "setCollectionBehavior:", int(2 | FULL_SCREEN_AUXILIARY))
     send(panel, "setDelegate:", controller)
-    content := obj(panel, "contentView")
+    content, uses_glass := panel_content(panel, 20)
     search = make_view("NSSearchField", {14,360,522,32})
     send(search, "setControlSize:", int(3))
     send(search, "setPlaceholderString:", ns("Search clipboard..."))
@@ -81,6 +98,7 @@ build_panel :: proc() {
     send(table, "setHeaderView:", Obj(nil))
     send(table, "setRowHeight:", f64(32))
     send(table, "setStyle:", int(1))
+    send(table, "setIntercellSpacing:", Size{3,ROW_GAP})
     send(table, "setAllowsTypeSelect:", false)
     send(table, "setBackgroundColor:", obj(cls("NSColor"), "clearColor"))
     send(table, "setDataSource:", controller)
@@ -96,6 +114,11 @@ build_panel :: proc() {
     preview = make_view("NSScrollView", msg(Rect, scroll, "frame"))
     send(preview, "setHasVerticalScroller:", true)
     preview_text = make_view("NSTextView", msg(Rect, preview, "bounds"))
+    if uses_glass {
+        send(preview, "setDrawsBackground:", false)
+        send(preview_text, "setDrawsBackground:", false)
+        send(preview_text, "setTextColor:", obj(cls("NSColor"), "labelColor"))
+    }
     send(preview_text, "setEditable:", false)
     send(preview_text, "setFont:", obj(cls("NSFont"), "systemFontOfSize:", f64(14)))
     send(preview_text, "setTextContainerInset:", Size{10,8})
@@ -144,11 +167,11 @@ select_row :: proc(index: int) {
     send(table, "scrollRowToVisible:", row)
 }
 
-refresh :: proc() {
+refresh :: proc(row := 0) {
     if panel == nil { return }
     count := search_rows(str(obj(search, "stringValue")), m.Filter(msg(int, filters, "selectedSegment")))
     send(table, "reloadData")
-    select_row(0)
+    select_row(row)
     if !msg(bool, preview, "isHidden") {
         if len(history.selected) >= 2 { update_merge(); return }
         preview_mode(false)
@@ -167,6 +190,27 @@ show_message :: proc(message: string) {
     send(scroll, "setFrame:", area)
 }
 
+table_row :: proc "c" (self, cmd, sender: Obj, row: int) -> Obj {
+    context = runtime.default_context()
+    return make_view("MiniCapRow", msg(Rect, sender, "rectOfRow:", row))
+}
+
+draw_row :: proc "c" (self, cmd: Obj, dirty: Rect) {
+    context = runtime.default_context()
+    color := obj(self, "backgroundColor")
+    if cmd == sel("drawSelectionInRect:") {
+        emphasized := msg(bool, self, "isEmphasized")
+        color = obj(cls("NSColor"), emphasized ? "selectedContentBackgroundColor" : "unemphasizedSelectedContentBackgroundColor")
+    } else if color == obj(cls("NSColor"), "clearColor") {
+        return
+    }
+    bounds := msg(Rect, self, "bounds")
+    bounds.y += ROW_GAP / 2
+    bounds.h -= ROW_GAP
+    send(color, "setFill")
+    send(obj(cls("NSBezierPath"), "bezierPathWithRoundedRect:xRadius:yRadius:", bounds, f64(8), f64(8)), "fill")
+}
+
 style_row :: proc "c" (self, cmd, sender, view: Obj, row: int) {
     context = runtime.default_context()
     item: View
@@ -177,12 +221,27 @@ style_row :: proc "c" (self, cmd, sender, view: Obj, row: int) {
     send(view, "setBackgroundColor:", color)
 }
 
+FOCUS_TAG :: 1
+
+focus_changed :: proc "c" (self, cmd, note: Obj) {
+    context = runtime.default_context()
+    selected := msg(int, table, "selectedRow")
+    visible := msg(Range, table, "rowsInRect:", msg(Rect, table, "visibleRect"))
+    for row in visible.location..<visible.location+visible.length {
+        cell := obj(table, "viewAtColumn:row:makeIfNecessary:", int(0), row, false)
+        send(obj(cell, "viewWithTag:", int(FOCUS_TAG)), "setHidden:", row != selected)
+    }
+}
+
 table_cell :: proc "c" (self, cmd, sender, column: Obj, row: int) -> Obj {
     context = runtime.default_context()
     item: View
     if !get_view(row, &item) { return nil }
     cell := make_view("NSTableCellView", {0,0,510,32})
-    icon := make_view("NSImageView", {6,6,20,20})
+    focus := add_label(cell, "›", {0,6,12,20})
+    send(focus, "setTag:", int(FOCUS_TAG))
+    send(focus, "setHidden:", row != msg(int, sender, "selectedRow"))
+    icon := make_view("NSImageView", {12,6,20,20})
     source := ns(item.source)
     cached := obj(icons, "objectForKey:", source)
     if cached == nil && len(item.source) > 0 {
@@ -199,39 +258,41 @@ table_cell :: proc "c" (self, cmd, sender, column: Obj, row: int) -> Obj {
     value := ns(item.value)
     image := item.kind == .Image
     if image {
-        thumb := make_view("NSImageView", {34,1,46,30})
+        thumb := make_view("NSImageView", {38,1,46,30})
         small := obj(thumbs, "objectForKey:", value)
         send(thumb, "setImage:", small)
         send(cell, "addSubview:", thumb)
         if small == nil { thumbnail(value, thumb) }
     }
-    prefix := ns("")
+    if item.pinned {
+        pin := make_view("NSImageView", {451,8,16,16})
+        send(pin, "setImage:", obj(filters, "imageForSegment:", int(m.Filter.Pinned)))
+        send(cell, "addSubview:", pin)
+    }
     if item.rank > 0 {
-        buffer: [32]u8
-        prefix = ns(fmt.bprintf(buffer[:], "[%d]  ", item.rank))
+        buffer: [16]u8
+        rank := add_label(cell, fmt.bprintf(buffer[:], "%d", item.rank), {468,6,40,20})
+        send(rank, "setAlignment:", int(1))
     }
     line := image ? ns("Image") : obj(value, "stringByReplacingOccurrencesOfString:withString:", ns("\n"), ns("  "))
-    title := obj(obj(cls("NSMutableAttributedString"), "alloc"), "initWithString:", obj(prefix, "stringByAppendingString:", line))
+    title := obj(obj(cls("NSMutableAttributedString"), "alloc"), "initWithString:", line)
     defer release(title)
+    paragraph := auto_release(obj(cls("NSMutableParagraphStyle"), "new"))
+    send(paragraph, "setLineBreakMode:", int(4))
+    send(title, "addAttribute:value:range:", NSParagraphStyleAttributeName, paragraph, Range{0, msg(int, title, "length")})
     query := obj(search, "stringValue")
     if msg(int, query, "length") > 0 {
         match := msg(Range, line, "rangeOfString:options:", query, int(1))
         if match.location != NOT_FOUND {
-            match.location += msg(int, prefix, "length")
             color := obj(obj(cls("NSColor"), "systemYellowColor"), "colorWithAlphaComponent:", f64(0.45))
             send(title, "addAttribute:value:range:", NSBackgroundColorAttributeName, color, match)
         }
     }
-    frame := image ? Rect{88,6,410,20} : Rect{34,6,470,20}
-    if item.pinned {
-        pin := make_view("NSImageView", {frame.x,8,16,16})
-        send(pin, "setImage:", obj(filters, "imageForSegment:", int(m.Filter.Pinned)))
-        send(cell, "addSubview:", pin)
-        frame.x += 20
-        frame.w -= 20
-    }
-    label := add_label(cell, "", frame)
+    left: f64 = image ? 90 : 38
+    label := add_label(cell, "", {left,6,446-left,20})
     send(label, "setAttributedStringValue:", title)
+    send(label, "setMaximumNumberOfLines:", int(1))
+    send(obj(label, "cell"), "setTruncatesLastVisibleLine:", true)
     send(label, "setLineBreakMode:", int(4))
     send(cell, "setTextField:", label)
     return cell
@@ -318,8 +379,7 @@ handle :: proc(event: Obj) -> bool {
         if row >= 0 && !msg(bool, event, "isARepeat") {
             edit(row, key == .P)
             save()
-            refresh()
-            select_row(row)
+            refresh(row)
         }
     case .Return:
         if len(history.selected) > 0 { begin_queue() } else { put_selection(.Copy_Only) }
@@ -361,7 +421,9 @@ show_next :: proc() {
         send(hud, "setHidesOnDeactivate:", false)
         send(hud, "setIgnoresMouseEvents:", true)
         send(hud, "setCollectionBehavior:", int(1 | FULL_SCREEN_AUXILIARY))
-        hint = add_label(obj(hud, "contentView"), "", {10,12,420,20})
+        content, uses_glass := panel_content(hud, 23)
+        label_frame := uses_glass ? Rect{16,13,408,20} : Rect{10,12,420,20}
+        hint = add_label(content, "", label_frame)
         send(hint, "setLineBreakMode:", int(4))
     }
     screen := msg(Rect, obj(cls("NSScreen"), "mainScreen"), "visibleFrame")

@@ -69,7 +69,66 @@ when SMOKE {
         check_upgrade()
     }
 
+    history_cell :: proc(row: int) -> Obj {
+        return obj(table, "viewAtColumn:row:makeIfNecessary:", int(0), row, true)
+    }
+
+    has_label :: proc(cell: Obj, text: string) -> bool {
+        views := obj(cell, "subviews")
+        for i in 0..<msg(int, views, "count") {
+            view := obj(views, "objectAtIndex:", i)
+            if msg(bool, view, "isKindOfClass:", cls("NSTextField")) &&
+               !hidden(view) && str(obj(view, "stringValue")) == text { return true }
+        }
+        return false
+    }
+
+    check_history_rows :: proc() {
+        clear_history()
+        sample :: "[1] 日本語"
+        m.record(&history, sample, "", .Text)
+        for i in 0..<20 {
+            m.record(&history, fmt.tprintf("draft %d", i), "", .Text)
+        }
+        show()
+        select_row(20)
+        send(panel, "displayIfNeeded")
+        frame := msg(Rect, obj(history_cell(20), "textField"), "frame")
+        for i in 0..<10 {
+            select_row(11+i)
+            assert(press("s"))
+        }
+        assert(has_label(history_cell(20), "10"))
+        assert(has_label(history_cell(20), "›"))
+        assert(msg(Rect, obj(history_cell(20), "textField"), "frame") == frame)
+        select_row(11)
+        top := msg(Rect, table, "visibleRect").y
+        assert(top > 0 && press("s") && selected_row() == 11)
+        assert(has_label(history_cell(11), "›") && !has_label(history_cell(20), "›"))
+        assert(msg(Rect, table, "visibleRect").y == top && obj(panel, "firstResponder") == table)
+        for i in 1..=9 {
+            assert(has_label(history_cell(11+i), fmt.tprintf("%d", i)))
+        }
+        select_row(20)
+        top = msg(Rect, table, "visibleRect").y
+        assert(press("p") && selected_row() == 20 && msg(Rect, table, "visibleRect").y == top)
+        cell := history_cell(20)
+        assert(has_pin(cell) && has_label(cell, "9"))
+        field := obj(cell, "textField")
+        assert(str(obj(field, "stringValue")) == sample && msg(Rect, field, "frame") == frame)
+        send(search, "setStringValue:", ns("日本"))
+        refresh()
+        title := obj(obj(history_cell(0), "textField"), "attributedStringValue")
+        match: Range
+        assert(obj(title, "attribute:atIndex:effectiveRange:", NSBackgroundColorAttributeName, int(4), &match) != nil)
+        assert(match == Range{4,2})
+        assert(press("\x1b") && !visible(panel))
+        flush()
+        fmt.println("History order, pin, text position, scroll, focus and search highlight OK")
+    }
+
     benchmark_panel :: proc() {
+        check_history_rows()
         clear_history()
         for i in 0..<500 {
             sample := fmt.aprintf("sample %d 日本語 %s", i, i%2 == 1 ? "Odin" : "macOS")
@@ -212,8 +271,7 @@ when SMOKE {
         }
     }
 
-    first_row_has_pin :: proc() -> bool {
-        cell := obj(table, "viewAtColumn:row:makeIfNecessary:", int(0), int(0), true)
+    has_pin :: proc(cell: Obj) -> bool {
         children := obj(cell, "accessibilityChildren")
         for i in 0..<msg(int, children, "count") {
             child := obj(children, "objectAtIndex:", i)
@@ -227,6 +285,16 @@ when SMOKE {
         set_text("日本語ABC")
         poll()
         show()
+        assert(!hidden(search) && !hidden(filters) && obj(search, "window") == panel && obj(filters, "window") == panel)
+        if glass := cls("NSGlassEffectView"); glass != nil {
+            surface := obj(panel, "contentView")
+            assert(msg(bool, surface, "isKindOfClass:", glass) && !msg(bool, panel, "isOpaque"))
+            assert(msg(bool, table, "isDescendantOf:", surface) && !msg(bool, scroll, "drawsBackground"))
+            assert(msg(bool, preview_text, "isDescendantOf:", surface))
+            assert(!msg(bool, preview, "drawsBackground") && !msg(bool, preview_text, "drawsBackground"))
+        } else {
+            assert(msg(bool, preview_text, "drawsBackground"))
+        }
         assert(str(obj(search, "placeholderString")) == "Search clipboard...")
         check_filters()
         assert(str(obj(pause_item, "title")) == "Pause recording")
@@ -244,9 +312,9 @@ when SMOKE {
         assert(visible(panel) && !editing() && len(rows) == 1 && query() == "語ab")
         selected: View
         assert(press("p") && get_view(0, &selected) && selected.pinned)
-        assert(first_row_has_pin())
+        assert(has_pin(history_cell(0)))
         assert(press("p") && get_view(0, &selected) && !selected.pinned)
-        assert(!first_row_has_pin())
+        assert(!has_pin(history_cell(0)))
         simulate_access = true
         before := board_change()
         assert(press("\r", smoke_cmd))
@@ -302,12 +370,13 @@ when SMOKE {
         assert(press("k") && press("s") && press("j") && press("s"))
         assert(!press("j", smoke_cmd))
         assert(press("\r", smoke_cmd | smoke_shift) && hidden(preview))
-        assert(press("m"))
+        assert(press("m") && hidden(search) && hidden(filters) && !hidden(separators))
         assert(hidden(footer) && msg(Rect, preview, "frame").y == 8)
         assert(str(obj(separators, "labelForSegment:", int(0))) == "1 Newline")
         assert(str(obj(preview_text, "string")) == "B\n日本語ABC")
         assert(press("2") && str(obj(preview_text, "string")) == "B,日本語ABC")
         assert(press("\x1b") && hidden(preview) && !editing() && selected_row() == 1)
+        assert(!hidden(search) && !hidden(filters) && hidden(separators))
         fmt.println("j/k navigation, slash search, s/m and Ctrl+S/Ctrl+M OK")
 
         check_keys(true)
@@ -321,6 +390,10 @@ when SMOKE {
         assert(press("\r"))
         check_keys(false)
         assert(next_view(&first) == 2 && first.value == "B" && visible(hud) && !msg(bool, hud, "isKeyWindow"))
+        assert(obj(hint, "window") == hud && msg(bool, hud, "ignoresMouseEvents"))
+        if glass := cls("NSGlassEffectView"); glass != nil {
+            assert(msg(bool, obj(hud, "contentView"), "isKindOfClass:", glass) && !msg(bool, hud, "isOpaque"))
+        }
         assert(str(obj(hint, "stringValue")) == "2 left    B")
         fmt.println("No shortcut hints, expanded list and preview, permission message OK")
         // Keep the intervening copy out of the next history test.
