@@ -51,13 +51,18 @@ when SMOKE {
         after(6000, finish_idle)
     }
 
+    vm_info :: proc() -> VM_Info {
+        info: VM_Info
+        count := u32(size_of(info)/4)
+        assert(task_info(mach_task_self_, 22, &info, &count) == 0 && count == size_of(info)/4)
+        return info
+    }
+
     finish_idle :: proc "c" (_: rawptr) {
         context = runtime.default_context()
         duration := CFAbsoluteTimeGetCurrent() - idle_start
         usage := 100 * f64(libc.clock() - idle_cpu) / libc.CLOCKS_PER_SEC / duration
-        info: VM_Info
-        count := u32(size_of(info)/4)
-        assert(task_info(mach_task_self_, 22, &info, &count) == 0 && count == size_of(info)/4)
+        info := vm_info()
         fmt.printf("idle %.2fs %.3f%% footprint %.2f MiB RSS %.2f MiB\n", duration, usage,
                    f64(info.phys_footprint)/1048576, f64(info.resident_size)/1048576)
         clear_history()
@@ -355,6 +360,46 @@ when SMOKE {
         after(150, check_storage)
     }
 
+    CYCLES :: #config(SMOKE_CYCLES, 0)
+    #assert(CYCLES >= 0)
+    cycle: int
+
+    scroll_to_image :: proc() {
+        send(thumbs, "removeAllObjects")
+        set_image(fixture_data(LEGACY_PNG), NSPasteboardTypePNG)
+        for i in 0..<24 {
+            buffer: [32]byte
+            m.record(&history, fmt.bprintf(buffer[:], "row %d", i), "", .Text)
+        }
+        show()
+        assert(len(rows) == 25)
+        select_row(24)
+        send(panel, "displayIfNeeded")
+        assert(selected_row() == 24 && press("\x1b") && !visible(panel))
+        clear_history()
+        save()
+        flush()
+        // All writer completions precede this sample on the main queue.
+        after(300, sample_cycle)
+    }
+
+    sample_cycle :: proc "c" (_: rawptr) {
+        context = runtime.default_context()
+        assert(len(pending) == 0 && file_data(store_path(ns(LEGACY_IMAGE))) == nil)
+        assert(obj(thumbs, "objectForKey:", ns(LEGACY_IMAGE)) != nil)
+        check_keys(true)
+        cycle += 1
+        fmt.printf("cycle %d footprint %.2f MiB\n", cycle, f64(vm_info().phys_footprint)/1048576)
+        after(cycle == CYCLES || cycle == 5 ? 5000 : 0, repeat_panel)
+    }
+
+    repeat_panel :: proc "c" (_: rawptr) {
+        context = runtime.default_context()
+        send(separators, "setSelectedSegment:", int(0))
+        sent_keys = 0
+        smoke_panel()
+    }
+
     check_storage :: proc "c" (_: rawptr) {
         context = runtime.default_context()
         assert(!busy && sent_keys == 6)
@@ -368,6 +413,13 @@ when SMOKE {
         flush()
         clear_history()
         assert(m.restore(&history, str(path)) && len(history.items) == 1)
+        when CYCLES > 0 {
+            if cycle < CYCLES {
+                clear_history()
+                scroll_to_image()
+                return
+            }
+        }
         skip_next()
         set_text("excluded by skip")
         poll()

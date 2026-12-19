@@ -45,7 +45,12 @@ main :: proc() {
 can_become_key :: proc "c" (self, cmd: Obj) -> bool { return true }
 
 front_app :: proc() -> Obj {
-    when SMOKE { if simulate_focus_loss { return nil } }
+    when SMOKE {
+        if simulate_focus_loss { return nil }
+        when CYCLES > 0 {
+            if cycle < CYCLES { return obj(cls("NSRunningApplication"), "currentApplication") }
+        }
+    }
     return obj(obj(cls("NSWorkspace"), "sharedWorkspace"), "frontmostApplication")
 }
 

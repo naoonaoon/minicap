@@ -20,6 +20,7 @@ case "$mode" in
     smoke)
         bundle=build/MiniCapSmoke.app
         flags+=(-define:SMOKE=true)
+        if [[ -n ${SMOKE_CYCLES:-} ]]; then flags+=("-define:SMOKE_CYCLES=$SMOKE_CYCLES"); fi
         if [[ -n ${SMOKE_BATCHES:-} ]]; then flags+=("-define:SMOKE_BATCHES=$SMOKE_BATCHES"); fi
         ;;
     release) ;;
