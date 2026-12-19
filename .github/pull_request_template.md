@@ -14,5 +14,5 @@
 
 ## Reviewer checklist
 
-- [ ] In **Checks**, open **Build and release** → `check`. Confirm that `make release` and `make smoke` passed. Expand any failed step to read its log.
+- [ ] In **Checks**, open **Build** → `check`. Confirm that `make release` and `make smoke` passed. Expand any failed step to read its log.
 - [ ] Flag changes to clipboard capture, storage, paste behavior, or macOS permissions in a review comment.

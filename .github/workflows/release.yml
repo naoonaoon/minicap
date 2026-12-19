@@ -1,0 +1,67 @@
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Confirm the version in app/Info.plist (MAJOR.MINOR.PATCH)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: >-
+      github.repository == 'naoonaoon/minicap' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == 'naoonaoon' &&
+      github.actor_id == '292461044' &&
+      github.triggering_actor == 'naoonaoon' &&
+      github.run_attempt == '1'
+    environment: release
+    concurrency: release-${{ inputs.version }}
+    runs-on: macos-15
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Confirm release version
+        run: |
+          set -euo pipefail
+          ./packaging/package.sh --check-version "$VERSION"
+          printf 'MiniCap v%s\n\nCommit `%s`\n' "$VERSION" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - run: make release
+      - name: Run AppKit regression tests
+        run: make smoke
+        timeout-minutes: 3
+      - name: Create the tag and publish the release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${GH_TOKEN:?Set RELEASE_TOKEN in the release environment}"
+          repo="repos/$GITHUB_REPOSITORY"
+          tag="v$VERSION"
+          releases=$(gh api --paginate "$repo/releases" --jq '.[].tag_name')
+          if grep -Fxq "$tag" <<< "$releases"; then
+            echo "Release $tag already exists."
+            exit 1
+          fi
+          if [[ $(gh api "$repo/git/ref/heads/main" --jq .object.sha) != "$GITHUB_SHA" ]]; then
+            echo "main changed. Start a new run."
+            exit 1
+          fi
+          gh api --method POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" --silent
+          notes=".github/releases/$tag.md"
+          args=(--generate-notes)
+          if [[ -f "$notes" ]]; then args=(--notes-file "$notes"); fi
+          if [[ $tag == v0.* ]]; then args+=(--prerelease); fi
+          url=$(gh release create "$tag" --verify-tag --title "MiniCap $tag" "${args[@]}" \
+            "build/dist/MiniCap-$tag-macos-arm64.zip" "build/dist/MiniCap-$tag-source.tar.gz" \
+            build/dist/minicap.rb build/dist/checksums.txt)
+          printf '[Published release](%s)\n' "$url" >> "$GITHUB_STEP_SUMMARY"
