@@ -10,13 +10,14 @@ held: bool
 register_open :: proc() {
     if open_key != nil { keys.UnregisterEventHotKey(open_key) }
     open_key = nil
-    if !keys.register_key(binding != 0 ? 0x0b : keys.KEY_V, keys.CMD_KEY|keys.SHIFT_KEY, 1, false, &open_key) { failure() }
+    registered := keys.register_key(binding != 0 ? 0x0b : keys.KEY_V, keys.CMD_KEY|keys.SHIFT_KEY, 1, false, &open_key)
+    set_warning(.Shortcut, !registered)
 }
 
 install_hotkeys :: proc() {
     events := [?]keys.Event_Type{{keys.KEYBOARD,5},{keys.KEYBOARD,6}}
     if keys.InstallEventHandler(keys.GetApplicationEventTarget(), hotkey, len(events), &events[0], nil, nil) != 0 {
-        failure()
+        set_warning(.Handler, true)
         return
     }
     register_open()

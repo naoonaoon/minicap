@@ -22,7 +22,7 @@ load_history :: proc() {
     storage_ok = c.msg(bool,fm,"createDirectoryAtPath:withIntermediateDirectories:attributes:error:",
                      storage.directory,true,attrs,c.Obj(nil)) &&
                  (!c.msg(bool,fm,"fileExistsAtPath:",storage.path) || m.restore(&history,string(c.msg(cstring,storage.path,"fileSystemRepresentation"))))
-    if !storage_ok { failure() }
+    if !storage_ok { set_warning(.Storage, true) }
 }
 
 flush :: proc() {
@@ -31,7 +31,7 @@ flush :: proc() {
 
 save :: proc(intent: storage.Save_Intent = .Snapshot) {
     job := storage.prepare(&history, &queue, intent, storage_ok)
-    if job == nil { failure(); return }
+    if job == nil { set_warning(.Storage, true); return }
     c.dispatch_async_f(storage.writer,job,write_history)
 }
 
@@ -54,12 +54,12 @@ finish_write :: proc "c" (data: c.Obj) {
     button := c.obj(status,"button")
     warning := clear_warning()
     if job.failed {
-        failure()
+        set_warning(.Storage, true)
         if job.intent == .Clear {
             c.send(button,"setToolTip:",c.ns(warning))
         }
     } else if job.intent == .Clear {
-        if open_key != nil { c.send(button,"setTitle:",c.ns("")) }
+        set_warning(.Storage, false)
         if c.msg(bool,c.obj(button,"toolTip"),"isEqual:",c.ns(warning)) { c.send(button,"setToolTip:",c.Obj(nil)) }
         if !storage_ok {
             storage_ok = true
