@@ -106,7 +106,7 @@ The second half of the demo uses the same history and requires Accessibility acc
 
 1. Click the full name field and press `Cmd+Shift+V`.
 2. Press `j` twice to reach **Mina**, then `s` to select it. Press `k` to move up to **Rivera**, then `s` again.
-3. Press `m` to preview the merge. Press `3` for **Space**.
+3. Press `m` to preview the merge. Press `Cmd+3` to insert a space.
 4. When the preview shows **Mina Rivera**, press `Enter` to paste the full name.
 
 ## Keyboard shortcuts
@@ -125,7 +125,7 @@ The second half of the demo uses the same history and requires Accessibility acc
 | Filter by All, Text, URL, Images, or Pinned | <kbd>Cmd+1</kbd> through <kbd>Cmd+5</kbd> | Same |
 | Open settings | <kbd>Cmd+,</kbd> | Same |
 
-In the queue, press `Cmd+V` to paste the next item or `Esc` to cancel. In a merge preview, choose `1` newline, `2` comma, `3` space, `4` tab, or `5` no separator. Press `Enter` to paste or `Esc` to go back.
+In the queue, press `Cmd+V` to paste the next item or `Esc` to cancel. In a merge preview, choose `Cmd+1` newline, `Cmd+2` comma, `Cmd+3` space, `Cmd+4` tab, or `Cmd+5` no separator. Press `Enter` to paste or `Esc` to go back.
 
 ## Permissions
 

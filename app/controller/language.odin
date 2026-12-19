@@ -1,5 +1,6 @@
 package main
 
+import "core:fmt"
 import c "../cocoa"
 import ui "../panel"
 
@@ -46,14 +47,14 @@ translate_panel :: proc() {
         c.send(filters, "setImage:forSegment:", icon, int(filter))
         c.send(filters, "setToolTip:forSegment:", name, int(filter))
     }
-    for label, i in separator_labels() {
-        c.send(separators, "setLabel:forSegment:", label, i)
+    for item, i in ui.SEPARATORS {
+        name := tr(item.name, item.ja)
+        image := ui.separator_image(item.example, c.ns(name))
+        c.send(separators, "setImage:forSegment:", image, i)
+        buffer: [64]byte
+        tip := fmt.bprintf(buffer[:], "%s  ⌘%d", name, i+1)
+        c.send(separators, "setToolTip:forSegment:", c.ns(tip), i)
     }
-}
-
-separator_labels :: proc() -> [5]c.Obj {
-    return {c.ns(tr("1 Newline", "1 改行")), c.ns(tr("2 Comma", "2 カンマ")),
-            c.ns(tr("3 Space", "3 空白")), c.ns(tr("4 Tab", "4 タブ")), c.ns(tr("5 None", "5 なし"))}
 }
 
 clear_warning :: proc() -> string {

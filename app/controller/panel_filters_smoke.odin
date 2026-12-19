@@ -11,12 +11,17 @@ when SMOKE {
     row_color :: proc(row: int) -> c.Obj {
         return c.obj(c.obj(table, "rowViewAtRow:makeIfNecessary:", row, true), "backgroundColor")
     }
-    check_filters :: proc() {
-        children := c.obj(filters, "accessibilityChildren")
+    segment_children :: proc(control: c.Obj) -> c.Obj {
+        children := c.obj(control, "accessibilityChildren")
         if c.msg(int, children, "count") == 1 {
             children = c.obj(c.obj(children, "firstObject"), "accessibilityChildren")
         }
         assert(c.msg(int, children, "count") == 5)
+        return children
+    }
+
+    check_filters :: proc() {
+        children := segment_children(filters)
         keys := "12345"
         for name, i in ([]string{"All", "Text", "URL", "Images", "Pinned"}) {
             assert(c.obj(filters, "imageForSegment:", i) != nil)

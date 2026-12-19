@@ -62,10 +62,5 @@ refresh :: proc(row := 0) {
 show_message :: proc(message: string) {
     c.send(footer, "setStringValue:", c.ns(message))
     c.send(footer, "setHidden:", len(message) == 0)
-    area := c.msg(c.Rect, preview, "frame")
-    if len(message) > 0 {
-        area.y += 30
-        area.h -= 30
-    }
-    c.send(scroll, "setFrame:", area)
+    c.send(scroll, "setFrame:", len(message) > 0 ? MESSAGE_FRAME : HISTORY_FRAME)
 }

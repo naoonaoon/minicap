@@ -12,7 +12,7 @@ handle :: proc(event: c.Obj) -> bool {
     if key == .Return && mods & (ui.COMMAND_MASK | ui.CONTROL_MASK) != 0 { return true }
     merging := !c.msg(bool, preview, "isHidden")
     command := mods & ui.COMMAND_MASK != 0
-    if merging || command {
+    if command && (!merging || mods == ui.COMMAND_MASK) {
         text := c.str(c.obj(event, "charactersIgnoringModifiers"))
         if len(text) == 1 && text[0] >= '1' && text[0] <= '5' {
             c.send(merging ? separators : filters, "setSelectedSegment:", int(text[0] - '1'))

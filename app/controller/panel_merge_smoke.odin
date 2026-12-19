@@ -51,12 +51,9 @@ when SMOKE {
         assert(!press("j", smoke_cmd))
         assert(press("\r", smoke_cmd | smoke_shift) && hidden(preview))
         assert(press("m") && hidden(search) && hidden(filters) && !hidden(separators))
-        assert(hidden(footer) && c.msg(c.Rect, preview, "frame").y == 8)
-        assert(c.str(c.obj(separators, "labelForSegment:", int(0))) == "1 Newline")
-        assert(c.str(c.obj(preview_text, "string")) == "B\n日本語ABC")
-        assert(press("2") && c.str(c.obj(preview_text, "string")) == "B,日本語ABC")
+        check_separators()
         assert(press("\x1b") && hidden(preview) && !editing() && selected_row() == 1)
-        assert(!hidden(search) && !hidden(filters) && hidden(separators))
+        assert(!hidden(search) && !hidden(filters) && hidden(separators) && hidden(footer))
         fmt.println("j/k navigation, slash search, s/m and Ctrl+S/Ctrl+M OK")
     }
 }
