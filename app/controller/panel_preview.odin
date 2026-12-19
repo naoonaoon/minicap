@@ -7,6 +7,7 @@ import ui "../panel"
 handle_preview :: proc(key: ui.Panel_Key) -> bool {
     if key == .Escape {
         preview_mode(false)
+        show_message("")
         if search_selection.location != NOT_FOUND {
             c.msg(bool, panel, "makeFirstResponder:", search)
             c.send(c.obj(search, "currentEditor"), "setSelectedRange:", search_selection)
@@ -26,8 +27,9 @@ preview_mode :: proc(on: bool) {
 }
 
 update_merge :: proc() {
-    choices := [?]string{"\n", ",", " ", "\t", ""}
-    text, ok := m.merge(&history, choices[c.msg(int, separators, "selectedSegment")])
+    items := ui.SEPARATORS
+    item := items[c.msg(int, separators, "selectedSegment")]
+    text, ok := m.merge(&history, item.value)
     if !ok {
         if !c.msg(bool, preview, "isHidden") { preview_mode(false) }
         show_message(tr("Only text and URLs can be merged.", "結合できるのはテキストとURLだけです。"))
@@ -36,5 +38,5 @@ update_merge :: proc() {
     defer delete(text)
     c.send(preview_text, "setString:", c.ns(text))
     preview_mode(true)
-    show_message("")
+    show_message(tr("⌘1–5  Change separator", "⌘1〜5  区切り変更"))
 }

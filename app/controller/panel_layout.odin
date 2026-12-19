@@ -3,6 +3,9 @@ package main
 import c "../cocoa"
 import ui "../panel"
 
+HISTORY_FRAME :: c.Rect{8,8,534,310}
+MESSAGE_FRAME :: c.Rect{8,38,534,280}
+
 build_panel :: proc() {
     titled_full_size :: 1 | (1 << 15)
     panel = c.obj(c.obj(panel_class, "alloc"), "initWithContentRect:styleMask:backing:defer:",
@@ -19,7 +22,7 @@ build_panel :: proc() {
     c.send(search, "setDelegate:", controller)
     c.send(content, "addSubview:", search)
     filters = segments(content, len(ui.FILTER_ITEMS), "refresh", {145,326,260,26})
-    scroll = ui.make_view("NSScrollView", {8,8,534,310})
+    scroll = ui.make_view("NSScrollView", HISTORY_FRAME)
     c.send(scroll, "setHasVerticalScroller:", true)
     c.send(scroll, "setDrawsBackground:", false)
     table = ui.make_view("NSTableView", c.msg(c.Rect, scroll, "bounds"))
@@ -43,7 +46,7 @@ build_panel :: proc() {
     c.send(footer, "setTextColor:", c.obj(c.cls("NSColor"), "secondaryLabelColor"))
     c.send(footer, "setFont:", c.obj(c.cls("NSFont"), "systemFontOfSize:", f64(12)))
     c.send(panel, "setInitialFirstResponder:", table)
-    preview = ui.make_view("NSScrollView", c.msg(c.Rect, scroll, "frame"))
+    preview = ui.make_view("NSScrollView", MESSAGE_FRAME)
     c.send(preview, "setHasVerticalScroller:", true)
     preview_text = ui.make_view("NSTextView", c.msg(c.Rect, preview, "bounds"))
     if uses_glass {
@@ -58,7 +61,7 @@ build_panel :: proc() {
     c.send(preview_text, "setVerticallyResizable:", true)
     c.send(preview, "setDocumentView:", preview_text)
     c.send(content, "addSubview:", preview)
-    separators = segments(content, len(separator_labels()), "updateMerge", c.msg(c.Rect, search, "frame"))
+    separators = segments(content, len(ui.SEPARATORS), "updateMerge", c.msg(c.Rect, search, "frame"))
     translate_panel()
     preview_mode(false)
 }
