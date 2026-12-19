@@ -49,7 +49,7 @@ translate_panel :: proc() {
     }
     for item, i in ui.SEPARATORS {
         name := tr(item.name, item.ja)
-        image := ui.separator_image(item.example, c.ns(name))
+        image := ui.separator_image(item, c.ns(name))
         c.send(separators, "setImage:forSegment:", image, i)
         buffer: [64]byte
         tip := fmt.bprintf(buffer[:], "%s  ⌘%d", name, i+1)

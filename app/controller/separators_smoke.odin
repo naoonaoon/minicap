@@ -13,6 +13,8 @@ when SMOKE {
         keys := "12345"
         results := [?]string{"B\n日本語ABC", "B,日本語ABC", "B 日本語ABC", "B\t日本語ABC", "B日本語ABC"}
         for expected, i in results {
+            assert(c.obj(separators, "imageForSegment:", i) != nil)
+            assert(c.str(c.obj(separators, "labelForSegment:", i)) == "")
             child := c.obj(children, "objectAtIndex:", i)
             assert(c.str(c.obj(child, "accessibilityLabel")) == names[i])
             assert(press(keys[i:i+1], smoke_cmd))
