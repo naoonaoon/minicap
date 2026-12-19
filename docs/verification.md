@@ -6,6 +6,7 @@ Use an Apple Silicon Mac with Xcode Command Line Tools. Run commands from the re
 | --- | --- |
 | File length | Run `make check-lines`. Line 81 fails even when blank or a comment. Split by responsibility. Only `.git` and the root `build/` are excluded. |
 | Static analysis | Run `make lint`. Fix the first compiler diagnostic in the file it names. |
+| PR evidence script | Run `bash packaging/check-coverage-test.sh` for the offline regression tests. |
 | Package tests | Run `make test`. This also vets each test package. |
 | Release | Commit the inputs and run `make release`. For version edits, run the temporary-copy step from `.github/workflows/ci.yml`. |
 | AppKit | Run `make smoke` in a desktop session. The app uses temporary storage and a private pasteboard. |

@@ -9,6 +9,7 @@ end
 
 base, head = ARGV
 abort "Supply base and head revisions." unless base && head
+head = read_command("git", "rev-parse", "--verify", "--end-of-options", "#{head}^{commit}").strip
 diff = ["git", "diff", "--no-renames", "--no-ext-diff", "#{base}...#{head}"]
 paths = read_command(*diff, "--name-only", "-z", "--", "app", "model").split("\0")
 tests, production = paths.partition do |path|
@@ -45,7 +46,7 @@ end
 
 tests.each do |path|
   patch = read_command(*diff, "-U0", "--", ":(literal)#{path}")
-  next unless patch.match?(/^\+[ \t]*(?:assert\(|testing\.expect\w*\(\w+,)(?!\s*true\s*\))/)
+  next unless patch.match?(/^\+[ \t]*(?:assert\(|(?:if[ \t]+![ \t]*)?testing\.expect\w*\(\w+,)(?!\s*true\s*\))/)
   exit if body.lines.any? { |line| line.start_with?("Test: #{path} - ") && !line.split(" - ", 2).last.strip.empty? }
 end
 abort "Add a behavior assertion and describe its expected outcome in Test, or request a reviewed exception."

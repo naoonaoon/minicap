@@ -17,6 +17,7 @@ lint: check-lines
 	./build.sh lint
 
 test: lint
+	bash packaging/check-coverage-test.sh
 	./build.sh test
 
 smoke:
