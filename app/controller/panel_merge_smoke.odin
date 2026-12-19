@@ -46,6 +46,7 @@ when SMOKE {
         assert(press("?", smoke_shift))
         assert(c.str(c.obj(guide, "title")) == "ショートカット")
         assert(press("→") && has_label(guide_body, "検索を終了"))
+        assert(has_label(guide_body, "選択があると Enter でキューを開始します。"))
         assert(press("→") && has_label(guide_body, "区切りなし"))
         assert(press("\x1b") && selected_row() == 1 && len(history.selected) == 2)
         japanese = false

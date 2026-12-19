@@ -12,6 +12,7 @@ when SMOKE {
         assert(press("←") && has_label(guide_body, "Paste next"))
         assert(press("→") && has_label(guide_body, "Navigation"))
         assert(press("→") && has_label(guide_body, "Ctrl"))
+        assert(has_label(guide_body, "With items selected, press Enter to start the queue."))
         assert(press("→") && has_label(guide_body, "No separator"))
         children := segment_children(guide_tabs, 4)
         c.msg(bool, c.obj(children, "objectAtIndex:", int(3)), "accessibilityPerformPress")

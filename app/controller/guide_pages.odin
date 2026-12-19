@@ -13,7 +13,7 @@ update_guide :: proc() {
     merge := ui.Shortcut{tr("Preview merge", "結合プレビュー"), "M"}
     queue_start := ui.Shortcut{tr("Start queue", "キュー開始"), "Enter"}
     actions := tr("Actions", "操作")
-    note: string
+    note := tr("With items selected, press Enter to start the queue.", "選択があると Enter でキューを開始します。")
     switch page {
     case .History:
         ui.guide_group(guide_body, 0, "clock.arrow.circlepath", tr("Navigation", "移動と検索"), {
@@ -23,7 +23,6 @@ update_guide :: proc() {
         ui.guide_group(guide_body, 268, "checkmark.square", actions, {
             select, copy, merge, {tr("Pin / Unpin", "ピン留め・解除"), "P"}, {tr("Delete", "削除"), "D"},
         })
-        note = tr("With items selected, press Enter to start the queue.", "選択があると Enter でキューを開始します。")
     case .Search:
         ui.guide_group(guide_body, 0, "magnifyingglass", tr("Search", "検索中"), {
             {tr("Move down", "下へ"), "Ctrl J"}, {tr("Move up", "上へ"), "Ctrl K"},
@@ -32,7 +31,6 @@ update_guide :: proc() {
         ui.guide_group(guide_body, 268, "checkmark.square", actions, {
             {select.label, "Ctrl S"}, {merge.label, "Ctrl M"}, copy, queue_start,
         })
-        note = tr("Type to filter your history.", "文字を入力すると履歴を絞り込めます。")
     case .Merge:
         choices: [len(ui.SEPARATORS)]ui.Shortcut
         keys := [?]string{"⌘ 1", "⌘ 2", "⌘ 3", "⌘ 4", "⌘ 5"}
