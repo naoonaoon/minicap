@@ -9,9 +9,13 @@ static NSString *stringOf(Slice s) {
     return [[NSString alloc] initWithBytes:s.bytes length:s.size encoding:NSUTF8StringEncoding] ?: @"";
 }
 
-static void recordString(NSString *value, NSString *source, int kind, BOOL pinned) {
+static void recordString(NSString *value, NSString *source, int kind) {
     NSData *data = [value dataUsingEncoding:NSUTF8StringEncoding];
-    mc_record(data.bytes, data.length, source.UTF8String, kind, pinned);
+    mc_record(data.bytes, data.length, source.UTF8String, kind);
+}
+
+static void addImageName(void *target, const Slice *name) {
+    [(__bridge NSMutableSet *)target addObject:stringOf(*name)];
 }
 
 // Snapshots share one write per capture. Only the serial writer clears data,
@@ -57,7 +61,6 @@ static void recordString(NSString *value, NSString *source, int kind, BOOL pinne
     NSSegmentedControl *filters;
     NSString *directory, *path;
     dispatch_queue_t writer;
-    NSMutableSet<NSString *> *queueImages;
     NSMutableDictionary<NSString *, PendingImage *> *pendingImages;
     NSCache *icons, *thumbs;
     NSInteger binding;
@@ -103,7 +106,6 @@ static OSStatus hotkey(EventHandlerCallRef handler, EventRef event, void *data) 
     icons.countLimit = 40;
     thumbs = [NSCache new];
     thumbs.countLimit = 32;
-    queueImages = [NSMutableSet set];
     pendingImages = [NSMutableDictionary dictionary];
 #ifdef SMOKE
     board = [NSPasteboard pasteboardWithUniqueName];
@@ -153,18 +155,15 @@ static OSStatus hotkey(EventHandlerCallRef handler, EventRef event, void *data) 
         pending.data = image;
         pendingImages[name] = pending;
     }
-    NSMutableSet *keep = [queueImages mutableCopy];
-    for (long i=0; i<mc_count(); i++) {
-        View clip;
-        if (mc_get(i,false,&clip) && clip.kind == ImageClip) [keep addObject:stringOf(clip.value)];
-    }
+    NSMutableSet *keep = [NSMutableSet set];
+    mc_images((__bridge void *)keep,addImageName);
     for (NSString *key in pendingImages.allKeys) {
         if (![keep containsObject:key]) [pendingImages removeObjectForKey:key];
     }
     if (!storageOK) { status.button.title = @"!"; return; }
 
     NSDictionary<NSString *, PendingImage *> *writes = [pendingImages copy];
-    void *snapshot = mc_snapshot();
+    Snapshot *snapshot = mc_snapshot();
     NSString *root = directory, *file = path;
     dispatch_async(writer, ^{
         @autoreleasepool {
@@ -235,7 +234,7 @@ static OSStatus hotkey(EventHandlerCallRef handler, EventRef event, void *data) 
         kind = url.scheme.length && (url.host.length || [url.scheme isEqual:@"mailto"] || url.isFileURL) ? URLClip : TextClip;
     }
     if (board.changeCount != change) return;
-    recordString(value,source,kind,NO);
+    recordString(value,source,kind);
     [self save:image named:value];
     if (panel.visible) [self refresh];
 }
@@ -343,7 +342,7 @@ static OSStatus hotkey(EventHandlerCallRef handler, EventRef event, void *data) 
 }
 - (NSView *)tableView:(NSTableView *)sender viewForTableColumn:(NSTableColumn *)col row:(NSInteger)row {
     View item;
-    if (!mc_get(row,true,&item)) return nil;
+    if (!mc_get(row,&item)) return nil;
     NSTableCellView *cell = [[NSTableCellView alloc] initWithFrame:NSMakeRect(0,0,510,32)];
     NSImageView *icon = [[NSImageView alloc] initWithFrame:NSMakeRect(6,6,20,20)];
     NSString *source = stringOf(item.source);
@@ -532,11 +531,6 @@ static OSStatus hotkey(EventHandlerCallRef handler, EventRef event, void *data) 
         [self showMessage:@"Cannot start the queue. Cmd+V or Esc is already in use."];
         return;
     }
-    for (long i=0;i<mc_count();i++) {
-        View clip;
-        if (mc_get(i,false,&clip) && clip.rank && clip.kind == ImageClip)
-            [queueImages addObject:stringOf(clip.value)];
-    }
     mc_start();
     [panel orderOut:nil];
     [self showNext];
@@ -547,11 +541,7 @@ static OSStatus hotkey(EventHandlerCallRef handler, EventRef event, void *data) 
     nextKey = cancelKey = NULL;
     nextHeld = NO;
     generation++;
-    mc_advance(true);
-    if (queueImages.count) {
-        [queueImages removeAllObjects];
-        [self save:nil named:nil];
-    }
+    if (mc_advance(true)) [self save:nil named:nil];
     [hud orderOut:nil];
     hint.stringValue = @"";
 }
@@ -590,10 +580,9 @@ static OSStatus hotkey(EventHandlerCallRef handler, EventRef event, void *data) 
     if (busy || !mc_next(&item)) return;
     [self put:stringOf(item.value) kind:item.kind paste:YES queued:YES];
 }
-- (void)paste { [self use:YES]; }
 - (void)use:(BOOL)paste {
     View item;
-    if (!mc_get(table.selectedRow,true,&item)) return;
+    if (!mc_get(table.selectedRow,&item)) return;
     [self put:stringOf(item.value) kind:item.kind paste:paste queued:NO];
 }
 - (void)put:(NSString *)text paste:(BOOL)paste {
@@ -646,7 +635,10 @@ static OSStatus hotkey(EventHandlerCallRef handler, EventRef event, void *data) 
 #endif
             CFRelease(key);
         }
-        if (queued) { mc_advance(false); [self showNext]; }
+        if (queued) {
+            if (mc_advance(false)) [self save:nil named:nil];
+            [self showNext];
+        }
     });
 }
 #ifdef SMOKE

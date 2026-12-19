@@ -52,9 +52,9 @@
     assert(panel.visible && !search.currentEditor && count == 1 && [search.stringValue isEqual:@"語ab"]);
     assert([self pressKey:kVK_ANSI_P text:@"p" flags:0]);
     View selected;
-    assert(mc_get(0,true,&selected) && selected.pinned);
+    assert(mc_get(0,&selected) && selected.pinned);
     assert([self pressKey:kVK_ANSI_P text:@"p" flags:0]);
-    assert(mc_get(0,true,&selected) && !selected.pinned);
+    assert(mc_get(0,&selected) && !selected.pinned);
     simulateAccess = YES;
     NSInteger beforeCopy = board.changeCount;
     [self pressEnter:NSEventModifierFlagCommand];
@@ -67,7 +67,7 @@
     [self poll:nil];
     assert(mc_count() == 1);
     printf("status, hotkey, panel, JP search, copy OK, AX=%d\n",AXIsProcessTrusted());
-    recordString(@"B",@"",TextClip,NO);
+    recordString(@"B",@"",TextClip);
     [self show];
     assert([self pressKey:kVK_ANSI_Slash text:@"/" flags:0]);
     search.stringValue = @"b";
@@ -248,7 +248,7 @@
     dispatch_sync(writer, ^{});
     assert(mc_search("",3)==1);
     View imageClip;
-    assert(mc_get(0,true,&imageClip));
+    assert(mc_get(0,&imageClip));
     NSString *imagePath = [directory stringByAppendingPathComponent:stringOf(imageClip.value)];
     assert([[NSData dataWithContentsOfFile:imagePath] isEqual:tiff]);
 
@@ -257,7 +257,7 @@
     dispatch_suspend(writer);
     [board clearContents]; [board setData:png forType:NSPasteboardTypePNG];
     [self poll:nil];
-    assert(mc_get(0,false,&imageClip) && imageClip.kind==ImageClip);
+    assert(mc_search("",3)==2 && mc_get(0,&imageClip) && imageClip.kind==ImageClip);
     NSString *failedName = stringOf(imageClip.value);
     NSString *blocked = [directory stringByAppendingPathComponent:failedName];
     NSFileManager *fm = NSFileManager.defaultManager;
@@ -292,7 +292,7 @@
     mc_clear();
     [self loadHistory];
     assert(mc_search("retry",0)==1 && mc_search("",3)==2);
-    assert(mc_get(1,true,&imageClip) && [stringOf(imageClip.value) isEqual:imagePath.lastPathComponent]);
+    assert(mc_get(1,&imageClip) && [stringOf(imageClip.value) isEqual:imagePath.lastPathComponent]);
     NSInteger beforeMissing = board.changeCount;
     [self put:stringOf(imageClip.value) kind:imageClip.kind paste:YES queued:NO];
     assert(board.changeCount==beforeMissing && !busy);
@@ -305,9 +305,27 @@
     assert([[NSData dataWithContentsOfFile:blocked] isEqual:png]);
 
     assert(mc_search("",3)==2);
-    assert(mc_get(1,true,&imageClip) && [stringOf(imageClip.value) isEqual:imagePath.lastPathComponent]);
+    assert(mc_get(1,&imageClip) && [stringOf(imageClip.value) isEqual:imagePath.lastPathComponent]);
 
     status.button.title = @"";
+    [board clearContents];
+    assert([board setData:tiff forType:NSPasteboardTypeTIFF]);
+    [self poll:nil];
+    assert(mc_search("",3)==2);
+    mc_toggle(0);
+    simulateAccess = YES;
+    [self beginQueue];
+    assert(mc_next(&first)==1 && [stringOf(first.value) isEqual:imagePath.lastPathComponent]);
+    mc_edit(0,false);
+    [self save:nil named:nil];
+    dispatch_sync(writer, ^{});
+    assert(mc_search("",3)==1 && [[NSData dataWithContentsOfFile:imagePath] isEqual:tiff]);
+    [self sendHotkey:3 kind:kEventHotKeyPressed];
+    dispatch_sync(writer, ^{});
+    assert(!mc_next(&first) && ![fm fileExistsAtPath:imagePath]);
+    simulateAccess = NO;
+    puts("queued image survives history deletion until cancellation OK");
+
     NSData *history = [NSData dataWithContentsOfFile:path];
     assert(history.length>1);
     NSData *truncated = [history subdataWithRange:NSMakeRange(0,history.length-1)];
@@ -323,7 +341,7 @@
     puts("missing image and truncated history recovery OK");
     mc_clear();
     for (int i=0;i<500;i++)
-        recordString([NSString stringWithFormat:@"sample %d 日本語 %@",i,i%2 ? @"Odin" : @"macOS"],@"com.apple.Safari",TextClip,NO);
+        recordString([NSString stringWithFormat:@"sample %d 日本語 %@",i,i%2 ? @"Odin" : @"macOS"],@"com.apple.Safari",TextClip);
     for (int n=0;n<5;n++) {
         double start = CFAbsoluteTimeGetCurrent();
         for (int k=0;k<100;k++) assert(mc_search(k%2 ? "語 odIN" : "語 MacOS",0)==250);
@@ -340,7 +358,7 @@
 }
 
 - (void)idleTest {
-    for (int i=0;i<500;i++) recordString([NSString stringWithFormat:@"sample %d 日本語",i],@"com.apple.Safari",TextClip,NO);
+    for (int i=0;i<500;i++) recordString([NSString stringWithFormat:@"sample %d 日本語",i],@"com.apple.Safari",TextClip);
     clock_t cpu = clock();
     double start = CFAbsoluteTimeGetCurrent();
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 6*NSEC_PER_SEC),dispatch_get_main_queue(),^{

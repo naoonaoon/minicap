@@ -28,9 +28,9 @@ View :: struct {
 }
 
 @(export)
-mc_record :: proc "c" (data: [^]byte, size: int, source: cstring, kind: m.Kind, pinned: bool) {
+mc_record :: proc "c" (data: [^]byte, size: int, source: cstring, kind: m.Kind) {
     context = runtime.default_context()
-    m.record(&history,string(data[:size]),string(source),kind,pinned)
+    m.record(&history,string(data[:size]),string(source),kind,false)
 }
 
 @(export)
@@ -44,14 +44,10 @@ mc_search :: proc "c" (query: cstring, filter: m.Filter) -> int {
 mc_count :: proc "c" () -> int { return len(history.items) }
 
 @(export)
-mc_get :: proc "c" (row: int, filtered: bool, out: ^View) -> bool {
+mc_get :: proc "c" (row: int, out: ^View) -> bool {
     context = runtime.default_context()
-    if row < 0 { return false }
-    i := row
-    if filtered {
-        if row >= len(rows) { return false }
-        i = rows[row]
-    }
+    if row < 0 || row >= len(rows) { return false }
+    i := rows[row]
     if i >= len(history.items) { return false }
     e := history.items[i]
     out^ = View{e.value,e.source,m.rank(&history,e.id),e.kind,e.pinned}
@@ -97,9 +93,21 @@ mc_next :: proc "c" (out: ^View) -> int {
 }
 
 @(export)
-mc_advance :: proc "c" (cancel: bool) {
+mc_advance :: proc "c" (cancel: bool) -> bool {
     context = runtime.default_context()
-    if cancel { m.cancel(&queue) } else { m.advance(&queue) }
+    if cancel { return m.cancel(&queue) }
+    return m.advance(&queue)
+}
+
+// Queue clips own their values even after their history entries are evicted.
+@(export)
+mc_images :: proc "c" (target: rawptr, add: proc "c" (target: rawptr, name: ^string)) {
+    for &e in history.items {
+        if e.kind == .Image { add(target,&e.value) }
+    }
+    for &clip in queue.clips {
+        if clip.kind == .Image { add(target,&clip.value) }
+    }
 }
 
 @(export)
