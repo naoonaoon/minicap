@@ -16,7 +16,22 @@
 
 Release runs `make release` and `make smoke` on the selected commit. It checks that `main` still points to that commit before it creates the tag. Runs for the same version share a concurrency group. Tag pushes do not start a release.
 
-If the run fails before it creates a tag, fix the cause and start a new run. **Re-run jobs** cannot publish. If the tag or a draft already exists, inspect the run and the release before proceeding. Never replace a tag, release, or asset. Use a new version for a replacement build.
+## Recover from a failed release
+
+Wait for the run to finish. Record the version and commit SHA from its summary. As @naoonaoon, check the remote tag and any draft or published release from the repository root. Replace `vX.Y.Z` in both commands.
+
+```sh
+git ls-remote origin refs/tags/vX.Y.Z
+gh api --paginate repos/naoonaoon/minicap/releases --jq '.[] | select(.tag_name == "vX.Y.Z") | {draft,assets: [.assets[].name]}'
+```
+
+If either command fails, a public release has no tag, or the tag SHA differs from the summary, stop and investigate. **Re-run jobs** cannot publish. Never delete, move, or replace a tag, release, or asset to retry.
+
+- **Both commands return no output.** Fix the failure in the run log and start a new **Run workflow** for the same version if it still matches `main`.
+- **The tag exists without a release, or the release is a draft.** Leave the tag and any partial uploads in place. Keep the draft unpublished. Follow the patch release steps below.
+- **The release is public.** Check for `MiniCap-vX.Y.Z-macos-arm64.zip`, `MiniCap-vX.Y.Z-source.tar.gz`, `minicap.rb`, and `checksums.txt`. If all four exist, [download and verify them](#update-the-homebrew-tap). If verification passes, continue with the tap update. If an asset is missing or a checksum fails, skip the tap update and publish a patch release.
+
+For a patch release, fix the cause of the failure and choose the next unused patch version. Update `app/Info.plist`, the README links, and any versioned release notes. Merge the changes after CI passes, then [run Release](#run-release) with the new version.
 
 ## Update the Homebrew tap
 
