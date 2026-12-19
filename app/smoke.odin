@@ -166,6 +166,9 @@ when SMOKE {
     editing :: proc() -> bool { return obj(search, "currentEditor") != nil }
     query :: proc() -> string { return str(obj(search, "stringValue")) }
     selected_row :: proc() -> int { return msg(int, table, "selectedRow") }
+    row_color :: proc(row: int) -> Obj {
+        return obj(obj(table, "rowViewAtRow:makeIfNecessary:", row, true), "backgroundColor")
+    }
     board_change :: proc() -> int { return msg(int, board, "changeCount") }
     board_text :: proc() -> string { return str(obj(board, "stringForType:", NSPasteboardTypeString)) }
 
@@ -243,7 +246,17 @@ when SMOKE {
         assert(press("s"))
         assert(press("j") && selected_row() == 1)
         assert(press("s") && len(history.selected) == 2 && selected_row() == 1)
+        assert(!msg(bool, row_color(0), "isEqual:", obj(table, "backgroundColor")))
         assert(hidden(footer) && msg(Rect, scroll, "frame").y == 8)
+        assert(press("k") && selected_row() == 0)
+        assert(press("s") && selected_row() == 0)
+        assert(get_view(0, &selected) && selected.rank == 0)
+        assert(get_view(1, &selected) && selected.rank == 1)
+        assert(press("j") && selected_row() == 1)
+        assert(msg(bool, row_color(0), "isEqual:", obj(table, "backgroundColor")))
+        assert(press("s") && selected_row() == 1)
+        assert(len(history.selected) == 0)
+        assert(press("k") && press("s") && press("j") && press("s"))
         assert(!press("j", smoke_cmd))
         assert(press("\r", smoke_cmd | smoke_shift) && hidden(preview))
         assert(press("m") && hidden(history_controls) && !hidden(separators))
@@ -453,6 +466,13 @@ when SMOKE {
         assert(len(rows) == 25)
         select_row(24)
         send(panel, "displayIfNeeded")
+        select_row(21)
+        top := msg(Rect, table, "visibleRect").y
+        assert(top > 0 && press("s") && selected_row() == 21)
+        assert(msg(Rect, table, "visibleRect").y == top)
+        assert(press("s") && selected_row() == 21 && len(history.selected) == 0)
+        assert(msg(Rect, table, "visibleRect").y == top)
+        select_row(24)
         assert(selected_row() == 24 && press("\x1b") && !visible(panel))
         clear_history()
         save()
