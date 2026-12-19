@@ -27,11 +27,15 @@ drop_image :: proc(image: ^Pending_Image) {
     }
 }
 
+remove_pending :: proc(i: int) {
+    drop_image(pending[i])
+    unordered_remove(&pending,i)
+}
+
 stage_image :: proc(name, data: c.Obj) {
     for image,i in pending {
         if c.msg(bool,image.name,"isEqual:",name) {
-            drop_image(image)
-            unordered_remove(&pending,i)
+            remove_pending(i)
             break
         }
     }
