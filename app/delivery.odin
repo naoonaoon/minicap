@@ -101,6 +101,12 @@ request_access :: proc() {
     }
 }
 
+paste_denied :: proc(queued: bool) {
+    if queued { cancel_queue() }
+    send(obj(status, "button"), "setToolTip:", ns("Copied. Allow MiniCap to control your Mac in Privacy & Security to paste directly."))
+    request_access()
+}
+
 begin_queue :: proc() {
     cancel_queue()
     if !can_paste() {
@@ -150,9 +156,7 @@ put :: proc(text: Obj, kind: m.Kind, mode: Delivery_Mode) {
     send(panel, "orderOut:", Obj(nil))
     if mode == .Copy_Only { return }
     if !can_paste() {
-        if mode == .Queued { cancel_queue() }
-        send(obj(status, "button"), "setToolTip:", ns("Copied. Allow MiniCap to control your Mac in Privacy & Security to paste directly."))
-        request_access()
+        paste_denied(mode == .Queued)
         return
     }
     delivery = {msg(i32, front_app(), "processIdentifier"), change, generation, mode == .Queued}
@@ -165,6 +169,10 @@ deliver :: proc "c" (_: rawptr) {
     busy = false
     pid := msg(i32, front_app(), "processIdentifier")
     if !m.can_deliver(delivery, pid, msg(int, board, "changeCount"), generation) { return }
+    if !can_paste() {
+        paste_denied(delivery.queued)
+        return
+    }
     for down in ([]bool{true, false}) {
         key := CGEventCreateKeyboardEvent(nil, KEY_V, down)
         if key == nil { return }
