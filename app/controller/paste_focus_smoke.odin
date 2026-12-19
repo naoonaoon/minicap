@@ -8,6 +8,23 @@ import c "../cocoa"
 when SMOKE {
     simulate_focus_loss: bool
 
+    check_hud :: proc(count, preview_value: string, kind: m.Filter = .Text) {
+        assert(visible(hud) && c.str(c.obj(hud_count, "stringValue")) == count)
+        assert(c.str(c.obj(hint, "stringValue")) == preview_value)
+        icon := c.obj(hud_icon, "image")
+        assert(icon != nil && icon == c.obj(filters, "imageForSegment:", int(kind)))
+    }
+
+    check_hud_variants :: proc() {
+        update_hud({kind=.URL, value="https://example.com"}, 5000)
+        check_hud("5000 left", "https://example.com", .URL)
+        assert(c.msg(c.Size, hud_count, "intrinsicContentSize").w <= c.msg(c.Rect, hud_count, "frame").w)
+        update_hud({kind=.Image, value="sample.png"}, 1)
+        check_hud("1 left", "Image", .Image)
+        show_next()
+        check_hud("2 left", "B")
+    }
+
     check_changed_board :: proc "c" (_: rawptr) {
         context = runtime.default_context()
         assert(!busy && sent_keys == 0 && board_text() == "intervening copy")
@@ -24,7 +41,7 @@ when SMOKE {
         context = runtime.default_context()
         simulate_focus_loss = false
         assert(!busy && sent_keys == 0 && m.remaining(&queue) == 2)
-        assert(visible(hud) && c.str(c.obj(hint, "stringValue")) == "2 left    B")
+        check_hud("2 left", "B")
         fmt.println("Clipboard change and focus loss preserve the pending queue item OK")
         send_hotkey(2, true)
         send_hotkey(2, false)

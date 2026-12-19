@@ -1,8 +1,11 @@
 package main
 
 import "core:fmt"
+import m "../../model"
 import c "../cocoa"
 import ui "../panel"
+
+hud_count, hud_icon: c.Obj
 
 show_next :: proc() {
     item: View
@@ -15,16 +18,35 @@ show_next :: proc() {
         c.send(hud, "setHidesOnDeactivate:", false)
         c.send(hud, "setIgnoresMouseEvents:", true)
         c.send(hud, "setCollectionBehavior:", int(1 | FULL_SCREEN_AUXILIARY))
-        content, uses_glass := ui.panel_content(hud, 23)
-        label_frame := uses_glass ? c.Rect{16,13,408,20} : c.Rect{10,12,420,20}
-        hint = ui.add_label(content, "", label_frame)
+        content, _ := ui.panel_content(hud, 23)
+        stack := ui.make_view("NSImageView", {16,13,20,20})
+        c.send(stack, "setImage:", c.obj(c.cls("NSImage"), "imageWithSystemSymbolName:accessibilityDescription:",
+                                        c.ns("square.stack.3d.up"), c.ns("Paste queue")))
+        c.send(stack, "setContentTintColor:", c.obj(c.cls("NSColor"), "controlAccentColor"))
+        c.send(content, "addSubview:", stack)
+        hud_count = ui.add_label(content, "", {41,15,60,16})
+        c.send(hud_count, "setFont:", c.obj(c.cls("NSFont"), "systemFontOfSize:weight:", f64(12), f64(0.23)))
+        divider := ui.make_view("NSBox", {105,13,1,20})
+        c.send(divider, "setBoxType:", int(2))
+        c.send(content, "addSubview:", divider)
+        hud_icon = ui.make_view("NSImageView", {118,13,20,20})
+        c.send(hud_icon, "setContentTintColor:", c.obj(c.cls("NSColor"), "secondaryLabelColor"))
+        c.send(content, "addSubview:", hud_icon)
+        hint = ui.add_label(content, "", {144,14,280,18})
+        c.send(hint, "setMaximumNumberOfLines:", int(1))
         c.send(hint, "setLineBreakMode:", int(4))
     }
     screen := c.msg(c.Rect, c.obj(c.cls("NSScreen"), "mainScreen"), "visibleFrame")
     c.send(hud, "setFrameOrigin:", c.Point{screen.x + screen.w - 460, screen.y + 24})
-    buffer: [32]u8
-    prefix := c.ns(fmt.bprintf(buffer[:], "%d left    ", left))
-    value := c.ns(item.kind == .Image ? "Image" : item.value)
-    c.send(hint, "setStringValue:", c.obj(prefix, "stringByAppendingString:", value))
+    update_hud(item, left)
     c.send(hud, "orderFrontRegardless")
+}
+
+update_hud :: proc(item: View, left: int) {
+    filter := [m.Kind]m.Filter{.Text = .Text, .URL = .URL, .Image = .Image}
+    c.send(hud_icon, "setImage:", c.obj(filters, "imageForSegment:", int(filter[item.kind])))
+    buffer: [32]u8
+    c.send(hud_count, "setStringValue:", c.ns(fmt.bprintf(buffer[:], "%d left", left)))
+    value := c.ns(item.kind == .Image ? "Image" : item.value)
+    c.send(hint, "setStringValue:", c.obj(value, "stringByReplacingOccurrencesOfString:withString:", c.ns("\n"), c.ns("  ")))
 }

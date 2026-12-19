@@ -21,7 +21,8 @@ when SMOKE {
         if glass := c.cls("NSGlassEffectView"); glass != nil {
             assert(c.msg(bool, c.obj(hud, "contentView"), "isKindOfClass:", glass) && !c.msg(bool, hud, "isOpaque"))
         }
-        assert(c.str(c.obj(hint, "stringValue")) == "2 left    B")
+        check_hud("2 left", "B")
+        check_hud_variants()
         fmt.println("No shortcut hints, expanded list and preview, permission message OK")
         // Keep the intervening copy out of the next history test.
         set_paused(true)
@@ -53,7 +54,7 @@ when SMOKE {
         assert(queue_target != 0 && c.msg(i32, front_app(), "processIdentifier") == queue_target)
         assert(next_view(&first) == 1-i && visible(hud) == (i == 0))
         assert(board_text() == (i == 1 ? "日本語ABC" : "B"))
-        if i == 0 { test_step(1); return }
+        if i == 0 { check_hud("1 left", "日本語ABC"); test_step(1); return }
         check_keys(true)
         show()
         toggle(0)
