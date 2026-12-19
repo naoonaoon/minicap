@@ -45,6 +45,7 @@ main :: proc() {
 can_become_key :: proc "c" (self, cmd: Obj) -> bool { return true }
 
 front_app :: proc() -> Obj {
+    when SMOKE { if simulate_focus_loss { return nil } }
     return obj(obj(cls("NSWorkspace"), "sharedWorkspace"), "frontmostApplication")
 }
 
@@ -97,6 +98,7 @@ filter_key :: proc "c" (event: Obj) -> Obj {
 
 terminate :: proc "c" (self, cmd, note: Obj) {
     context = runtime.default_context()
+    when SMOKE { assert(smoke_finished, "Smoke tests terminated early") }
     if key_monitor != nil {
         send(cls("NSEvent"), "removeMonitor:", key_monitor)
         release(key_monitor)

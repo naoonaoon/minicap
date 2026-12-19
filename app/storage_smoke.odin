@@ -1,0 +1,94 @@
+package main
+
+import "base:runtime"
+import "core:fmt"
+
+when SMOKE {
+    @(ignore_duplicates)
+    foreign import weak_refs "system:objc"
+    foreign weak_refs {
+        objc_initWeak :: proc(slot: ^Obj, value: Obj) -> Obj ---
+        objc_loadWeakRetained :: proc(slot: ^Obj) -> Obj ---
+        objc_destroyWeak :: proc(slot: ^Obj) ---
+    }
+
+    LEGACY_IMAGE :: "e6d66889131220f931fddfb05730d647a0992456c63ae0a8154b4ae32ff219ef.png"
+    LEGACY_PNG :: #load("../model/testdata/legacy/" + LEGACY_IMAGE)
+    LEGACY_HISTORY :: #load("../model/testdata/legacy/history.json")
+
+    fixture_data :: proc(bytes: []byte) -> Obj {
+        return obj(cls("NSData"), "dataWithBytes:length:", raw_data(bytes), len(bytes))
+    }
+
+    check_upgrade :: proc() {
+        image := fixture_data(LEGACY_PNG)
+        name := ns(LEGACY_IMAGE)
+        assert(str(image_name(data_bytes(image), true)) == LEGACY_IMAGE)
+        assert(msg(bool, image, "writeToFile:atomically:", store_path(name), true))
+        assert(msg(bool, fixture_data(LEGACY_HISTORY), "writeToFile:atomically:", path, true))
+        load_history()
+        assert(search_rows("", .Image) == 1)
+        clip: View
+        assert(get_view(0, &clip) && clip.kind == .Image && clip.value == LEGACY_IMAGE)
+        put(ns(clip.value), clip.kind, .Copy_Only)
+        assert(msg(bool, obj(board, "dataForType:", NSPasteboardTypePNG), "isEqual:", image))
+        assert(search_rows("旧版", .Pinned) == 1)
+        clear_history()
+        save()
+        flush()
+        assert(file_data(store_path(name)) == nil)
+        fmt.println("Legacy history, PNG filename and pasteboard bytes OK")
+        start_batch()
+    }
+
+    // A weak reference survives the writer barrier without keeping the view alive.
+    // The queued thumbnail owns it until the main-thread completion runs.
+    weak_view: Obj
+    batch: int
+    BATCHES :: #config(SMOKE_BATCHES, 3)
+    #assert(BATCHES > 0)
+
+    start_batch :: proc() {
+        pool := pool_push()
+        defer pool_pop(pool)
+        send(thumbs, "removeAllObjects")
+        dispatch_suspend(writer)
+        set_image(fixture_data(LEGACY_PNG), NSPasteboardTypePNG)
+        assert(len(history.items) == 1 && history.items[0].value == LEGACY_IMAGE)
+        view := make_view("NSImageView", {0,0,46,30})
+        objc_initWeak(&weak_view, view)
+        thumbnail(ns(LEGACY_IMAGE), view)
+        // Remove the source before either the save or the decode can start.
+        clear_history()
+        save()
+        for i in 0..<16 {
+            buffer: [64]byte
+            set_text(fmt.bprintf(buffer[:], "burst %d/%d", batch, i))
+            poll()
+        }
+        dispatch_resume(writer)
+        flush()
+        // flush waits for the serial writer. Join its main-queue completions too.
+        dispatch_async_f(main_queue(), nil, check_batch)
+    }
+
+    check_batch :: proc "c" (_: rawptr) {
+        context = runtime.default_context()
+        assert(objc_loadWeakRetained(&weak_view) == nil)
+        objc_destroyWeak(&weak_view)
+        assert(obj(thumbs, "objectForKey:", ns(LEGACY_IMAGE)) != nil)
+        assert(len(pending) == 0 && file_data(store_path(ns(LEGACY_IMAGE))) == nil)
+        clear_history()
+        load_history()
+        assert(storage_ok && len(history.items) == 16)
+        for item,i in history.items {
+            buffer: [64]byte
+            assert(item.kind == .Text && item.value == fmt.bprintf(buffer[:], "burst %d/%d", batch, 15-i))
+        }
+        clear_history()
+        batch += 1
+        if batch < BATCHES { start_batch(); return }
+        fmt.printf("%d bursts, deletion during save and thumbnail view release OK\n", batch)
+        smoke_panel()
+    }
+}

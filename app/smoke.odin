@@ -35,6 +35,7 @@ when SMOKE {
         fmt.eprintln("ready")
     }
 
+    smoke_finished: bool
     idle_cpu: libc.clock_t
     idle_start: f64
 
@@ -60,7 +61,7 @@ when SMOKE {
         fmt.printf("idle %.2fs %.3f%% footprint %.2f MiB RSS %.2f MiB\n", duration, usage,
                    f64(info.phys_footprint)/1048576, f64(info.resident_size)/1048576)
         clear_history()
-        smoke_panel()
+        check_upgrade()
     }
 
     benchmark_panel :: proc() {
@@ -85,6 +86,7 @@ when SMOKE {
         assert(msg(bool, obj(cls("NSFileManager"), "defaultManager"), "removeItemAtPath:error:", directory, Obj(nil)))
         send(board, "releaseGlobally")
         send(prefs, "removePersistentDomainForName:", obj(directory, "lastPathComponent"))
+        smoke_finished = true
         send(app, "terminate:", Obj(nil))
     }
 
@@ -256,6 +258,35 @@ when SMOKE {
         assert(next_view(&first) == 2 && first.value == "B" && visible(hud) && !msg(bool, hud, "isKeyWindow"))
         assert(str(obj(hint, "stringValue")) == "2 left    B")
         fmt.println("No shortcut hints, expanded list and preview, permission message OK")
+        // Keep the intervening copy out of the next history test.
+        set_paused(true)
+        send_hotkey(2, true)
+        send_hotkey(2, false)
+        assert(busy && board_text() == "B")
+        set_text("intervening copy")
+        after(150, check_changed_board)
+    }
+
+    simulate_focus_loss: bool
+
+    check_changed_board :: proc "c" (_: rawptr) {
+        context = runtime.default_context()
+        assert(!busy && sent_keys == 0 && board_text() == "intervening copy")
+        assert(m.remaining(&queue) == 2 && visible(hud))
+        set_paused(false)
+        send_hotkey(2, true)
+        send_hotkey(2, false)
+        assert(busy && board_text() == "B")
+        simulate_focus_loss = true
+        after(150, check_lost_focus)
+    }
+
+    check_lost_focus :: proc "c" (_: rawptr) {
+        context = runtime.default_context()
+        simulate_focus_loss = false
+        assert(!busy && sent_keys == 0 && m.remaining(&queue) == 2)
+        assert(visible(hud) && str(obj(hint, "stringValue")) == "2 left    B")
+        fmt.println("Clipboard change and focus loss preserve the pending queue item OK")
         test_step(0)
     }
 

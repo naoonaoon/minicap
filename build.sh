@@ -17,7 +17,11 @@ flags=(-o:speed -source-code-locations:filename "-path-prefix-map:$PWD=." "-path
 case "$mode" in
     test) exec "$ODIN" test model -out:build/tests ;;
     debug) bundle=build/MiniCapDebug.app; flags=(-debug -o:none) ;;
-    smoke) bundle=build/MiniCapSmoke.app; flags+=(-define:SMOKE=true) ;;
+    smoke)
+        bundle=build/MiniCapSmoke.app
+        flags+=(-define:SMOKE=true)
+        if [[ -n ${SMOKE_BATCHES:-} ]]; then flags+=("-define:SMOKE_BATCHES=$SMOKE_BATCHES"); fi
+        ;;
     release) ;;
     *) echo "Usage: ./build.sh [test|debug|smoke|release]" >&2; exit 2 ;;
 esac

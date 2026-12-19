@@ -31,13 +31,17 @@ Use four spaces for indentation. Follow Odin’s existing `snake_case` procedure
 
 Run Odin’s `core:testing` suite with `make test`. Add behavior-focused `@(test)` procedures to `model/*_test.odin`, following names such as `snapshot_roundtrip`.
 
-For changes to the app or macOS bindings, run the GUI checks in `app/smoke.odin`.
+For changes to the app or macOS bindings, run the GUI checks in `app/smoke.odin` and `app/storage_smoke.odin` from a desktop session.
 
 ```sh
 make smoke
 ```
 
-CI runs the model tests through `make release`, which depends on `make test`. The smoke app uses temporary storage and a private pasteboard. It simulates permission checks and key delivery. Never log clipboard contents.
+CI runs `make release`, which includes `make test`, then `make smoke` on pull requests, main and release tags. The smoke app uses temporary storage and a private pasteboard. It simulates permission checks, loss of focus and key delivery. Never log clipboard contents.
+
+Run `make smoke SMOKE_BATCHES=100` for a longer storage test. Each batch queues an image save and thumbnail, deletes the image from history, then records 16 copies while the writer is suspended. After both queues drain, the test checks the restored order, file removal and release of the thumbnail view.
+
+Keep `model/testdata/legacy/` unchanged. Its synthetic history comes from the writer at `19d7976`. The model test checks the original records and a round trip. The GUI test verifies that the PNG still copies with the same bytes.
 
 ### Manual desktop checks
 
