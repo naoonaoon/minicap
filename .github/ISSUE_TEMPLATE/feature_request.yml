@@ -1,0 +1,22 @@
+name: Feature request
+description: Describe a task you want MiniCap to help with.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issues are public.** Use fictional examples such as `mina@example.com`. Never share your clipboard history. Redact private details in screenshots before uploading them.
+
+        [Search open and closed issues](https://github.com/naoonaoon/minicap/issues?q=is%3Aissue) for the same request. If you find a match, add any new details there.
+  - type: textarea
+    attributes:
+      label: Current workflow
+      description: What are you trying to do? Walk through the steps you take today.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Problem to solve
+      description: Where do you get stuck? What would you like to do differently?
+    validations:
+      required: true
