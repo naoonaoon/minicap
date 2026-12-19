@@ -1,7 +1,7 @@
 <h1 align="center">MiniCap</h1>
 
 <p align="center">
-  <img src="docs/media/paste-queue.gif" width="840" alt="Paste an email address and surname in order, then merge Mina and Rivera with a space and paste the full name.">
+  <img src="docs/media/paste-queue.gif" width="840" alt="Paste an email address and surname in order, then merge John and Doe with a space and paste the full name.">
 </p>
 
 <p align="center">
@@ -81,22 +81,22 @@ To install, copy `build/MiniCap.app` to **Applications** in Finder and open it t
 MiniCap keeps text, links, and images on your Mac. Copy these fictional values one line at a time. Wait about a second between copies. Allow clipboard access if macOS asks.
 
 ```text
-Mina
-Rivera
-mina@example.com
+John
+Doe
+john@example.com
 ```
 
 > **Copy only** · No Accessibility permission needed<br>
-> Press `Cmd+Shift+V`, then `j` twice to highlight **Mina**. Press `Enter` without pressing `s`. In a blank document, press `Cmd+V` to paste **Mina**.
+> Press `Cmd+Shift+V`, then `j` twice to highlight **John**. Press `Enter` without pressing `s`. In a blank document, press `Cmd+V` to paste **John**.
 
 ### Try a paste queue
 
 To start a queue, grant [Accessibility access](#permissions).
 
 1. Click the email field in a form. Press `Cmd+Shift+V`.
-2. Press `s` on `mina@example.com`. Press `j` to move to **Rivera**, then `s` to select it.
+2. Press `s` on `john@example.com`. Press `j` to move to **Doe**, then `s` to select it.
 3. Press `Enter`. The queue shows **2 left**.
-4. Press `Cmd+V` to paste `mina@example.com`. When the queue shows **1 left**, move to the surname field and press `Cmd+V` to paste **Rivera**.
+4. Press `Cmd+V` to paste `john@example.com`. When the queue shows **1 left**, move to the surname field and press `Cmd+V` to paste **Doe**.
 
 Normal paste resumes when the queue is empty. New copies leave the queue intact.
 
@@ -105,9 +105,9 @@ Normal paste resumes when the queue is empty. New copies leave the queue intact.
 The second half of the demo uses the same history and requires Accessibility access.
 
 1. Click the full name field and press `Cmd+Shift+V`.
-2. Press `j` twice to reach **Mina**, then `s` to select it. Press `k` to move up to **Rivera**, then `s` again.
+2. Press `j` twice to reach **John**, then `s` to select it. Press `k` to move up to **Doe**, then `s` again.
 3. Press `m` to preview the merge. Press `Cmd+3` to insert a space.
-4. When the preview shows **Mina Rivera**, press `Enter` to paste the full name.
+4. When the preview shows **John Doe**, press `Enter` to paste the full name.
 
 ## Keyboard shortcuts
 
