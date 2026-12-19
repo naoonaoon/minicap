@@ -1,71 +1,55 @@
-# MiniCap
+<h1 align="center">MiniCap</h1>
 
-![Paste an email address and surname in order, then merge Mina and Rivera with a space and paste the full name.](docs/media/paste-queue.gif)
+<p align="center">
+  <img src="docs/media/paste-queue.gif" width="840" alt="Paste an email address and surname in order, then merge Mina and Rivera with a space and paste the full name.">
+</p>
 
-[![Release](https://img.shields.io/github/v/release/naoonaoon/minicap?include_prereleases&label=release&color=orange&style=plastic)](https://github.com/naoonaoon/minicap/releases)
-[![CI on main](https://img.shields.io/github/actions/workflow/status/naoonaoon/minicap/ci.yml?branch=main&label=CI&logo=github&style=plastic)](https://github.com/naoonaoon/minicap/actions/workflows/ci.yml?query=branch%3Amain)
-[![MIT license](https://img.shields.io/badge/license-MIT-blue?style=plastic)](LICENSE)
-[![macOS 14 or later](https://img.shields.io/badge/macOS-14%2B-555?logo=apple&style=plastic)](#install-with-homebrew)
-[![Contributors](https://img.shields.io/github/contributors/naoonaoon/minicap?color=orange&style=plastic)](https://github.com/naoonaoon/minicap/graphs/contributors)
+<p align="center">
+  <strong>A minimal clipboard manager for Mac.</strong><br>
+  Paste items in order with <kbd>⌘ V</kbd>, or merge text and paste it all at once.
+</p>
 
-English · [日本語](README.ja.md)
+<p align="center">
+  <a href="https://github.com/naoonaoon/minicap/releases"><img alt="Release" src="https://img.shields.io/github/v/release/naoonaoon/minicap?include_prereleases&amp;label=release&amp;color=orange&amp;style=plastic"></a>
+  <a href="https://github.com/naoonaoon/minicap/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI on main" src="https://img.shields.io/github/actions/workflow/status/naoonaoon/minicap/ci.yml?branch=main&amp;label=CI&amp;logo=github&amp;style=plastic"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue?style=plastic"></a>
+  <a href="#install-with-homebrew"><img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-555?logo=apple&amp;style=plastic"></a>
+  <a href="https://github.com/naoonaoon/minicap/graphs/contributors"><img alt="Contributors" src="https://img.shields.io/github/contributors/naoonaoon/minicap?color=orange&amp;style=plastic"></a>
+</p>
 
-**A minimal clipboard manager for Mac.**
-
-Copy a few items, then press `Cmd+V` to paste them one by one. To combine text, select the items and press `m` to preview the result. Your text, links, and images stay on your Mac.
+<p align="center">
+  <a href="#install-with-homebrew">Install</a> ·
+  <a href="#try-a-paste-queue">Queue</a> ·
+  <a href="#merge-a-first-and-last-name">Merge</a> ·
+  <a href="#keyboard-shortcuts">Shortcuts</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="README.ja.md">日本語</a>
+</p>
 
 ## Install with Homebrew
 
-You need an **Apple Silicon Mac running macOS 14 or later**. MiniCap v0.2.0 is a pre-release. Install Xcode Command Line Tools with `xcode-select --install` if needed.
+**Apple Silicon · macOS 14 or later** · v0.2.0 pre-release
 
 ```sh
 brew install naoonaoon/tap/minicap
 open "$(brew --prefix minicap)/libexec/MiniCap.app"
 ```
 
-Look for MiniCap in the menu bar. Run one copy at a time. The [Homebrew formula](https://github.com/naoonaoon/homebrew-tap) builds locally with a temporary Odin compiler.
+Look for MiniCap in the menu bar. Press <kbd>⌘ ⇧ V</kbd> to open your history. Run one copy at a time.
+
+<details>
+<summary>Homebrew setup, trust prompts, and upgrades</summary>
+
+The [Homebrew formula](https://github.com/naoonaoon/homebrew-tap) builds MiniCap locally with a temporary Odin compiler. If you need Xcode Command Line Tools, run `xcode-select --install`.
 
 If Homebrew requires explicit trust, run `brew tap naoonaoon/tap`, review the formula, then run `brew trust --formula naoonaoon/tap/minicap` and retry installation.
 
-[Download the app or build from source](#other-installation-options).
-
-## Try a paste queue
-
-Copy these fictional values one line at a time. Wait about a second between copies. Allow clipboard access if macOS asks.
-
-```text
-Mina
-Rivera
-mina@example.com
-```
-
-**Try copy-only mode without Accessibility access.** Press `Cmd+Shift+V`. Press `j` twice to highlight **Mina**. Press `Enter` without pressing `s`. In a blank document, press `Cmd+V` to paste **Mina**.
-
-**To paste a queue**, grant [Accessibility access](#permissions).
-
-1. Click the email field in a form. Press `Cmd+Shift+V`.
-2. Press `s` on **mina@example.com**. Press `j` to move to **Rivera**, then `s` to select it.
-3. Press `Enter`. The queue shows **2 left**.
-4. Press `Cmd+V` to paste **mina@example.com**. When the queue shows **1 left**, move to the surname field and press `Cmd+V` to paste **Rivera**.
-
-Normal paste resumes when the queue is empty. New copies leave the queue intact.
-
-## Merge a first and last name
-
-The second half of the demo uses the same history and requires Accessibility access.
-
-1. Click the full name field and press `Cmd+Shift+V`.
-2. Press `j` twice to reach **Mina**, then `s` to select it. Press `k` to move up to **Rivera**, then `s` again.
-3. Press `m` to preview the merge. Press `3` for **Space**.
-4. When the preview shows **Mina Rivera**, press `Enter` to paste the full name.
-
-## Other installation options
-
-### Reopen or upgrade a Homebrew installation
-
 In Finder, press `Cmd+Shift+G` and enter the path printed by `brew --prefix minicap`. Open **libexec**, then **MiniCap.app**. Quit MiniCap before running `brew upgrade naoonaoon/tap/minicap`, then open it again.
 
-### Prebuilt app
+</details>
+
+<details>
+<summary>Prebuilt app</summary>
 
 Download `MiniCap-v0.2.0-macos-arm64.zip` and `checksums.txt` from the [v0.2.0 pre-release](https://github.com/naoonaoon/minicap/releases/tag/v0.2.0). Run this command in the download directory and compare the digest with the corresponding line in `checksums.txt`.
 
@@ -75,7 +59,10 @@ shasum -a 256 MiniCap-v0.2.0-macos-arm64.zip
 
 If the digest matches, unzip the archive and move **MiniCap.app** to **Applications** before opening it. The app has an ad hoc signature. Apple has not notarized it. macOS may warn or block the first launch. If blocked, use the source build below.
 
-### Build from source
+</details>
+
+<details>
+<summary>Build from source</summary>
 
 Install Xcode Command Line Tools. The build fetches Odin `dev-2026-12` and verifies its SHA-256 digest.
 
@@ -89,33 +76,68 @@ make build
 
 To install, copy `build/MiniCap.app` to **Applications** in Finder and open it there. For development, `make debug` builds a debug bundle and `make run` launches the local build. Use `make smoke` for GUI tests in a desktop session, `make release` to package a committed checkout, and `make clean` to remove build outputs.
 
-## Permissions
+</details>
 
-- Allow clipboard access if macOS asks. MiniCap reads copied items to record history.
-- For queues, double-click paste, and merged paste, allow MiniCap to send keystrokes under **System Settings > Privacy & Security > Accessibility**. macOS 27.2 calls this **Device Control and Data Access**. Without permission, use `Enter` on a single highlighted item, then paste with `Cmd+V`. Queues require permission.
-- After an upgrade or move, macOS may require approval again. If the old entry is still enabled, remove just MiniCap from the permission list and add the current app.
+## Try the demo
+
+MiniCap keeps text, links, and images on your Mac. Copy these fictional values one line at a time. Wait about a second between copies. Allow clipboard access if macOS asks.
+
+```text
+Mina
+Rivera
+mina@example.com
+```
+
+> **Copy only** · No Accessibility permission needed<br>
+> Press `Cmd+Shift+V`, then `j` twice to highlight **Mina**. Press `Enter` without pressing `s`. In a blank document, press `Cmd+V` to paste **Mina**.
+
+### Try a paste queue
+
+To start a queue, grant [Accessibility access](#permissions).
+
+1. Click the email field in a form. Press `Cmd+Shift+V`.
+2. Press `s` on `mina@example.com`. Press `j` to move to **Rivera**, then `s` to select it.
+3. Press `Enter`. The queue shows **2 left**.
+4. Press `Cmd+V` to paste `mina@example.com`. When the queue shows **1 left**, move to the surname field and press `Cmd+V` to paste **Rivera**.
+
+Normal paste resumes when the queue is empty. New copies leave the queue intact.
+
+### Merge a first and last name
+
+The second half of the demo uses the same history and requires Accessibility access.
+
+1. Click the full name field and press `Cmd+Shift+V`.
+2. Press `j` twice to reach **Mina**, then `s` to select it. Press `k` to move up to **Rivera**, then `s` again.
+3. Press `m` to preview the merge. Press `3` for **Space**.
+4. When the preview shows **Mina Rivera**, press `Enter` to paste the full name.
 
 ## Keyboard shortcuts
 
 | Action | History | Search |
 | --- | --- | --- |
-| Open or close history | Cmd+Shift+V | Cmd+Shift+V |
-| Move down or up | j or k | Ctrl+J or Ctrl+K |
-| Search | / | Type to filter |
-| Select or deselect | s | Ctrl+S |
-| Preview a merge | m | Ctrl+M |
-| Copy the highlighted item or start a queue in selection order | Enter | Enter |
-| Pin or unpin | p | |
-| Delete | d | |
-| Go back | Esc closes history | Esc keeps the results |
-| Filter by All, Text, URL, Images, or Pinned | Cmd+1 through Cmd+5 | Same |
-| Open settings | Cmd+, | Same |
+| Open or close history | <kbd>Cmd+Shift+V</kbd> | <kbd>Cmd+Shift+V</kbd> |
+| Move down or up | <kbd>j</kbd> or <kbd>k</kbd> | <kbd>Ctrl+J</kbd> or <kbd>Ctrl+K</kbd> |
+| Search | <kbd>/</kbd> | Type to filter |
+| Select or deselect | <kbd>s</kbd> | <kbd>Ctrl+S</kbd> |
+| Preview a merge | <kbd>m</kbd> | <kbd>Ctrl+M</kbd> |
+| Copy the highlighted item or start a queue in selection order | <kbd>Enter</kbd> | <kbd>Enter</kbd> |
+| Pin or unpin | <kbd>p</kbd> |  |
+| Delete | <kbd>d</kbd> |  |
+| Go back | <kbd>Esc</kbd> closes history | <kbd>Esc</kbd> keeps the results |
+| Filter by All, Text, URL, Images, or Pinned | <kbd>Cmd+1</kbd> through <kbd>Cmd+5</kbd> | Same |
+| Open settings | <kbd>Cmd+,</kbd> | Same |
 
 In the queue, press `Cmd+V` to paste the next item or `Esc` to cancel. In a merge preview, choose `1` newline, `2` comma, `3` space, `4` tab, or `5` no separator. Press `Enter` to paste or `Esc` to go back.
 
+## Permissions
+
+- Allow clipboard access if macOS asks. MiniCap reads copied items to record history.
+- For queues, double-click paste, and merged paste, allow MiniCap to send keystrokes under **System Settings > Privacy & Security > Accessibility**. macOS 27.2 calls this **Device Control and Data Access**. Without permission, use `Enter` on a single highlighted item, then paste with `Cmd+V`.
+- After an upgrade or move, macOS may require approval again. If the old entry is still enabled, remove just MiniCap from the permission list and add the current app.
+
 ## Privacy
 
-MiniCap stores unencrypted history in `~/Library/Application Support/MiniCap/`. It saves text and source identifiers in `history.json` and images in separate files. The app sends no telemetry and makes no network requests.
+MiniCap stores **unencrypted history** in `~/Library/Application Support/MiniCap/`. It saves text and source identifiers in `history.json` and images in separate files. The app sends no telemetry and makes no network requests.
 
 Right-click the menu bar icon to **Pause recording**, **Skip next copy**, or **Clear history**. Clearing history includes pins and the queue. The system clipboard retains its contents. In **Settings**, exclude apps by bundle ID or change the default limit of 500 unpinned items.
 
@@ -131,10 +153,8 @@ Right-click the menu bar icon and choose **Quit MiniCap**. Run `brew uninstall n
 
 ## Contributing
 
-[日本語版のコントリビューターガイド](CONTRIBUTING.ja.md)
-
-See the [contributor guide](CONTRIBUTING.md) to report a bug, propose a change, or test and submit a pull request.
+See the [contributor guide](CONTRIBUTING.md) or [日本語版ガイド](CONTRIBUTING.ja.md) to report bugs and submit changes.
 
 ## License
 
-[MIT](LICENSE). Built with [Odin](https://github.com/odin-lang/Odin).
+[MIT](LICENSE) · Built with [Odin](https://github.com/odin-lang/Odin).
