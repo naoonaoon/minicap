@@ -84,6 +84,14 @@ static OSStatus hotkey(EventHandlerCallRef handler, EventRef event, void *data) 
 
 @implementation Controller
 #include "menu.inc"
+- (void)loadHistory {
+    NSFileManager *fm = NSFileManager.defaultManager;
+    path = [directory stringByAppendingPathComponent:@"history.json"];
+    storageOK = [fm createDirectoryAtPath:directory withIntermediateDirectories:YES
+                    attributes:@{NSFilePosixPermissions:@0700} error:nil]
+        && (![fm fileExistsAtPath:path] || mc_load(path.fileSystemRepresentation));
+}
+
 - (void)applicationDidFinishLaunching:(NSNotification *)note {
     status = [NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
     status.button.image = [NSImage imageWithSystemSymbolName:@"clipboard" accessibilityDescription:@"MiniCap"];
@@ -112,11 +120,7 @@ static OSStatus hotkey(EventHandlerCallRef handler, EventRef event, void *data) 
     paused = [prefs boolForKey:@"paused"];
     binding = [prefs integerForKey:@"binding"];
     mc_limit([prefs integerForKey:@"limit"]);
-    NSFileManager *fm = NSFileManager.defaultManager;
-    path = [directory stringByAppendingPathComponent:@"history.json"];
-    storageOK = [fm createDirectoryAtPath:directory withIntermediateDirectories:YES
-                    attributes:@{NSFilePosixPermissions:@0700} error:nil]
-        && (![fm fileExistsAtPath:path] || mc_load(path.fileSystemRepresentation));
+    [self loadHistory];
     NSURL *folder = [NSURL fileURLWithPath:directory];
     [folder setResourceValue:@YES forKey:NSURLIsExcludedFromBackupKey error:nil];
     [self buildMenu];
