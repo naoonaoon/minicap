@@ -37,3 +37,26 @@ delayed_paste_destination :: proc(t: ^testing.T) {
     p.pid = 0
     testing.expect(t,!can_deliver(p,0,7,4))
 }
+
+@(test)
+replacement_after_partial_paste_starts_at_first_selection :: proc(t: ^testing.T) {
+    h := History{limit=3}
+    defer destroy(&h)
+    q: Queue
+    defer cancel(&q)
+    for value in ([]string{"first", "pending", "replacement"}) {
+        record(&h, value, "", .Text)
+    }
+    toggle(&h, 2)
+    toggle(&h, 1)
+    start(&q, &h)
+    advance(&q)
+    testing.expect(t, remaining(&q) == 1 && q.clips[q.cursor].value == "pending")
+    toggle(&h, 2)
+    toggle(&h, 1)
+    toggle(&h, 0)
+    start(&q, &h)
+    testing.expect(t, remaining(&q) == 1 && q.clips[q.cursor].value == "replacement")
+    advance(&q)
+    testing.expect(t, remaining(&q) == 0)
+}

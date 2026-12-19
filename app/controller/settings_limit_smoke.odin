@@ -29,4 +29,29 @@ when SMOKE {
         c.send(controller, "cancelSettings")
         assert(len(history.items) == 2)
     }
+
+    enter_limit :: proc(value: string) {
+        c.send(options.limit, "setStringValue:", c.ns(value))
+        c.send(c.obj(c.cls("NSNotificationCenter"), "defaultCenter"),
+               "postNotificationName:object:", c.ns("NSControlTextDidChangeNotification"), options.limit)
+    }
+
+    check_limit_input :: proc() {
+        original := history.limit
+        saved := c.msg(int, prefs, "integerForKey:", c.ns("limit"))
+        c.send(options.limit, "setIntegerValue:", int(1))
+        assert(validate_settings() == 1)
+        assert(c.msg(bool, c.obj(options.message, "stringValue"), "hasPrefix:", c.ns("Saving removes")))
+        assert(c.msg(int, options.shortcut, "indexOfSelectedItem") == binding)
+        for invalid in ([]string{"", "0", "5001", "12.5", "10x"}) {
+            enter_limit(invalid)
+            assert(!c.msg(bool, options.save_button, "isEnabled"))
+            c.send(controller, "saveSettings")
+            assert(visible(options.window) && history.limit == original)
+            assert(c.msg(int, prefs, "integerForKey:", c.ns("limit")) == saved)
+            assert(len(history.items) == 2)
+        }
+        enter_limit("5000")
+        assert(c.msg(bool, options.save_button, "isEnabled"))
+    }
 }
