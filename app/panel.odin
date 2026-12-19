@@ -7,6 +7,7 @@ import m "../model"
 foreign import appkit_ui "system:AppKit.framework"
 foreign appkit_ui {
     NSBackgroundColorAttributeName: Obj
+    NSParagraphStyleAttributeName: Obj
 }
 
 panel, search, table, footer, hud, hint, preview, preview_text, separators, scroll, filters: Obj
@@ -15,10 +16,26 @@ search_selection: Range
 NONACTIVATING_PANEL :: 1 << 7
 FULL_SCREEN_AUXILIARY :: 1 << 8
 NOT_FOUND :: max(int)
+ROW_GAP :: 4
 
 // Containers own the controls after addSubview: or setDocumentView:.
 make_view :: proc(name: cstring, frame: Rect) -> Obj {
     return auto_release(obj(obj(cls(name), "alloc"), "initWithFrame:", frame))
+}
+
+panel_content :: proc(window: Obj, radius: f64) -> (content: Obj, uses_glass: bool) {
+    original := obj(window, "contentView")
+    if cls("NSGlassEffectView") == nil { return original, false }
+
+    bounds := msg(Rect, original, "bounds")
+    glass := make_view("NSGlassEffectView", bounds)
+    send(glass, "setCornerRadius:", radius)
+    content = make_view("NSView", bounds)
+    send(glass, "setContentView:", content)
+    send(window, "setOpaque:", false)
+    send(window, "setBackgroundColor:", obj(cls("NSColor"), "clearColor"))
+    send(window, "setContentView:", glass)
+    return content, true
 }
 
 add_label :: proc(parent: Obj, text: string, frame: Rect) -> Obj {
@@ -47,7 +64,7 @@ build_panel :: proc() {
     send(panel, "setHidesOnDeactivate:", false)
     send(panel, "setCollectionBehavior:", int(2 | FULL_SCREEN_AUXILIARY))
     send(panel, "setDelegate:", controller)
-    content := obj(panel, "contentView")
+    content, uses_glass := panel_content(panel, 20)
     search = make_view("NSSearchField", {14,360,522,32})
     send(search, "setControlSize:", int(3))
     send(search, "setPlaceholderString:", ns("Search clipboard..."))
@@ -66,6 +83,7 @@ build_panel :: proc() {
     send(table, "setHeaderView:", Obj(nil))
     send(table, "setRowHeight:", f64(32))
     send(table, "setStyle:", int(1))
+    send(table, "setIntercellSpacing:", Size{3,ROW_GAP})
     send(table, "setAllowsTypeSelect:", false)
     send(table, "setBackgroundColor:", obj(cls("NSColor"), "clearColor"))
     send(table, "setDataSource:", controller)
@@ -81,6 +99,11 @@ build_panel :: proc() {
     preview = make_view("NSScrollView", msg(Rect, scroll, "frame"))
     send(preview, "setHasVerticalScroller:", true)
     preview_text = make_view("NSTextView", msg(Rect, preview, "bounds"))
+    if uses_glass {
+        send(preview, "setDrawsBackground:", false)
+        send(preview_text, "setDrawsBackground:", false)
+        send(preview_text, "setTextColor:", obj(cls("NSColor"), "labelColor"))
+    }
     send(preview_text, "setEditable:", false)
     send(preview_text, "setFont:", obj(cls("NSFont"), "systemFontOfSize:", f64(14)))
     send(preview_text, "setTextContainerInset:", Size{10,8})
@@ -151,6 +174,27 @@ show_message :: proc(message: string) {
     send(scroll, "setFrame:", area)
 }
 
+table_row :: proc "c" (self, cmd, sender: Obj, row: int) -> Obj {
+    context = runtime.default_context()
+    return make_view("MiniCapRow", msg(Rect, sender, "rectOfRow:", row))
+}
+
+draw_row :: proc "c" (self, cmd: Obj, dirty: Rect) {
+    context = runtime.default_context()
+    color := obj(self, "backgroundColor")
+    if cmd == sel("drawSelectionInRect:") {
+        emphasized := msg(bool, self, "isEmphasized")
+        color = obj(cls("NSColor"), emphasized ? "selectedContentBackgroundColor" : "unemphasizedSelectedContentBackgroundColor")
+    } else if color == obj(cls("NSColor"), "clearColor") {
+        return
+    }
+    bounds := msg(Rect, self, "bounds")
+    bounds.y += ROW_GAP / 2
+    bounds.h -= ROW_GAP
+    send(color, "setFill")
+    send(obj(cls("NSBezierPath"), "bezierPathWithRoundedRect:xRadius:yRadius:", bounds, f64(8), f64(8)), "fill")
+}
+
 style_row :: proc "c" (self, cmd, sender, view: Obj, row: int) {
     context = runtime.default_context()
     item: View
@@ -213,6 +257,9 @@ table_cell :: proc "c" (self, cmd, sender, column: Obj, row: int) -> Obj {
     line := image ? ns("Image") : obj(value, "stringByReplacingOccurrencesOfString:withString:", ns("\n"), ns("  "))
     title := obj(obj(cls("NSMutableAttributedString"), "alloc"), "initWithString:", line)
     defer release(title)
+    paragraph := auto_release(obj(cls("NSMutableParagraphStyle"), "new"))
+    send(paragraph, "setLineBreakMode:", int(4))
+    send(title, "addAttribute:value:range:", NSParagraphStyleAttributeName, paragraph, Range{0, msg(int, title, "length")})
     query := obj(search, "stringValue")
     if msg(int, query, "length") > 0 {
         match := msg(Range, line, "rangeOfString:options:", query, int(1))
@@ -354,7 +401,9 @@ show_next :: proc() {
         send(hud, "setHidesOnDeactivate:", false)
         send(hud, "setIgnoresMouseEvents:", true)
         send(hud, "setCollectionBehavior:", int(1 | FULL_SCREEN_AUXILIARY))
-        hint = add_label(obj(hud, "contentView"), "", {10,12,420,20})
+        content, uses_glass := panel_content(hud, 23)
+        label_frame := uses_glass ? Rect{16,13,408,20} : Rect{10,12,420,20}
+        hint = add_label(content, "", label_frame)
         send(hint, "setLineBreakMode:", int(4))
     }
     screen := msg(Rect, obj(cls("NSScreen"), "mainScreen"), "visibleFrame")
