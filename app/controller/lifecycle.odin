@@ -9,6 +9,7 @@ launch :: proc "c" (self, cmd, note: c.Obj) {
     bar := c.obj(c.cls("NSStatusBar"), "systemStatusBar")
     status = c.retain(c.obj(bar, "statusItemWithLength:", f64(-2)))
     button := c.obj(status, "button")
+    c.send(button, "setAccessibilityLabel:", c.ns("MiniCap"))
     c.send(button, "setTarget:", controller)
     c.send(button, "setAction:", c.sel("statusClick:"))
     c.msg(int, button, "sendActionOn:", int(1<<2 | 1<<4))

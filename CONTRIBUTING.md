@@ -1,18 +1,26 @@
-# Contribute to MiniCap
+<h1 align="center">Contribute to MiniCap</h1>
 
-[日本語](CONTRIBUTING.ja.md)
+<p align="center">
+  <a href="README.md">MiniCap</a> ·
+  <a href="#report-a-bug-or-propose-a-change">Issues</a> ·
+  <a href="#build-and-test-a-change">Build and test</a> ·
+  <a href="#submit-a-pull-request">Pull requests</a> ·
+  <a href="CONTRIBUTING.ja.md">日本語</a>
+</p>
 
-Use fictional clipboard items such as `alpha` and `mina@example.com` in reports, examples, tests, and screenshots. Never upload your clipboard history. Redact private details in screenshots before you attach them.
+> [!IMPORTANT]
+> Use fictional data such as `alpha` or `mina@example.com` in reports, examples, and tests. Never upload your clipboard history. Redact private details in screenshots before sharing them.
 
 ## Report a bug or propose a change
 
-1. [Search open and closed issues](https://github.com/naoonaoon/minicap/issues?q=is%3Aissue) for the action and symptom. For example, try `paste queue` and `loses focus`.
-2. If an issue matches, add any new steps or workflow details there. If a fix has shipped, include the version where you still see the problem.
-3. If you find no match, [open a bug report or feature request](https://github.com/naoonaoon/minicap/issues/new/choose).
+[Search open and closed issues](https://github.com/naoonaoon/minicap/issues?q=is%3Aissue) for the action and symptom, such as `paste queue` and `loses focus`. If you find a match, add new details there. If the problem persists after a fix, include the version where you still see it.
 
-For a bug, include your MiniCap version, macOS version, and installation method. List the apps and shortcuts needed to reproduce the bug. Describe what you expected, what happened, and how often it happens.
+If you find no match, choose a form.
 
-For a feature request, walk through your current workflow. Explain where you get stuck and what you want MiniCap to do.
+| Form | What to include |
+| --- | --- |
+| [Bug report](https://github.com/naoonaoon/minicap/issues/new?template=bug_report.yml) | MiniCap and macOS versions, installation method, apps, shortcuts, and steps to reproduce. Include the expected result, actual result, and frequency. |
+| [Feature request](https://github.com/naoonaoon/minicap/issues/new?template=feature_request.yml) | Describe your workflow, the step that slows you down, and what you want MiniCap to do. |
 
 ## Build and test a change
 
@@ -29,20 +37,28 @@ make build
 
 The build creates `build/MiniCap.app`. Use the [project layout](AGENTS.md#project-structure) to find the code to change. Follow the [coding style](AGENTS.md#coding-style).
 
-- After a code change, run `make test` from the repository root to check the core model.
-- If you change the app or macOS bindings, also run `make smoke` in a macOS desktop session.
+Run the checks that match your change from the repository root.
 
-See the [testing guide](AGENTS.md#testing) for how to add a regression test and check desktop behavior manually.
+| Change | What to check |
+| --- | --- |
+| Documentation only | Preview the Markdown and check links. You can skip local app tests. |
+| Model | Run `make test`. |
+| App or macOS bindings | Run `make test`, then `make smoke` in a macOS desktop session. |
+
+See the [testing guide](AGENTS.md#testing) for regression tests and [manual desktop checks](AGENTS.md#manual-desktop-checks).
 
 ## Submit a pull request
 
-1. [Commit your change](AGENTS.md#commits-and-pull-requests) and push your branch to your fork with `git push -u origin HEAD`.
-2. Open a pull request against `naoonaoon/minicap` on `main`. Use the [pull request template](.github/pull_request_template.md) to explain the change, link related issues, and list your test results.
-3. For visible changes, attach a screenshot with fictional data. If you changed only documentation, you can skip local app tests and note that in **Testing**.
+1. [Commit your change](AGENTS.md#commits-and-pull-requests) and push it to your fork with `git push -u origin HEAD`.
+2. Open a pull request against `main` in `naoonaoon/minicap`. Use the [template](.github/pull_request_template.md) to explain why the change helps and link related issues.
+3. Under **Testing**, list the checks you ran and their results. Explain any skipped checks. For visible changes, attach a screenshot or demo with fictional data.
 
-## Triage a new issue
+<details>
+<summary>For maintainers · Triage a new issue</summary>
 
 1. Check for duplicates. If the same issue already exists, link to the original, apply `duplicate`, and close the new issue.
 2. Check the label. Use `bug` for unexpected behavior, `enhancement` for a feature request, and `documentation` for a correction to the docs.
 3. For a bug, try the steps with fictional data. Record the MiniCap version, macOS version, installation method, and result. For a feature request, identify the step the requester wants to improve.
 4. If details are missing, ask a specific question and apply `question`. Remove the label once you have the answer.
+
+</details>

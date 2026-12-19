@@ -18,6 +18,10 @@ when SMOKE {
     }
 
     start_smoke :: proc() {
+        icon := c.obj(c.obj(status, "button"), "image")
+        assert(icon != nil && c.msg(bool, icon, "isTemplate"))
+        assert(c.msg(c.Size, icon, "size") == c.Size{18, 18})
+        assert(c.msg(int, c.obj(icon, "representations"), "count") >= 2)
         c.after(200, idle_test)
         fmt.eprintln("ready")
     }

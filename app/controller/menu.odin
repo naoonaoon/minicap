@@ -19,8 +19,11 @@ status_click :: proc "c" (self, cmd, sender: c.Obj) {
 update_status :: proc() {
     c.send(pause_item, "setState:", int(paused))
     c.send(skip_item, "setState:", int(skip))
-    symbol := paused ? "pause.circle" : skip ? "forward.end" : "clipboard"
-    image := c.obj(c.cls("NSImage"), "imageWithSystemSymbolName:accessibilityDescription:", c.ns(symbol), c.ns("MiniCap"))
+    image := c.obj(c.cls("NSImage"), "imageNamed:", c.ns("MiniCapTemplate"))
+    if paused || skip {
+        symbol := paused ? "pause.circle" : "forward.end"
+        image = c.obj(c.cls("NSImage"), "imageWithSystemSymbolName:accessibilityDescription:", c.ns(symbol), c.ns("MiniCap"))
+    }
     c.send(c.obj(status, "button"), "setImage:", image)
 }
 
