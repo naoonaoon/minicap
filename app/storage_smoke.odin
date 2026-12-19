@@ -2,6 +2,7 @@ package main
 
 import "base:runtime"
 import "core:fmt"
+import m "../model"
 
 when SMOKE {
     @(ignore_duplicates)
@@ -38,6 +39,46 @@ when SMOKE {
         flush()
         assert(file_data(store_path(name)) == nil)
         fmt.println("Legacy history, PNG filename and pasteboard bytes OK")
+        dispatch_async_f(main_queue(), nil, queue_image_saves)
+    }
+
+    weak_bytes: Obj
+
+    queue_image_saves :: proc "c" (_: rawptr) {
+        context = runtime.default_context()
+        pool := pool_push()
+        defer pool_pop(pool)
+        name := ns(LEGACY_IMAGE)
+        m.record(&history, LEGACY_IMAGE, "", .Image)
+        stage_image(name, fixture_data(LEGACY_PNG))
+        assert(objc_initWeak(&weak_bytes, pending_data(name)) != nil)
+        dispatch_suspend(writer)
+        save()
+        dispatch_async_f(writer, nil, pause_after_image)
+        save()
+        dispatch_resume(writer)
+    }
+
+    pause_after_image :: proc "c" (_: rawptr) {
+        context = runtime.default_context()
+        dispatch_suspend(writer)
+        dispatch_async_f(main_queue(), nil, check_saved_bytes)
+    }
+
+    check_saved_bytes :: proc "c" (_: rawptr) {
+        context = runtime.default_context()
+        // The first completion ran, but the second snapshot still owns the record.
+        assert(len(pending) == 0 && file_data(store_path(ns(LEGACY_IMAGE))) != nil)
+        assert(objc_loadWeakRetained(&weak_bytes) == nil)
+        objc_destroyWeak(&weak_bytes)
+        dispatch_resume(writer)
+        flush()
+        assert(write_clip(ns(LEGACY_IMAGE), .Image))
+        assert(msg(bool, obj(board, "dataForType:", NSPasteboardTypePNG), "isEqual:", fixture_data(LEGACY_PNG)))
+        clear_history()
+        save()
+        flush()
+        fmt.println("Saved image bytes released before the next snapshot OK")
         start_batch()
     }
 

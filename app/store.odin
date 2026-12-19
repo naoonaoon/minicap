@@ -66,9 +66,13 @@ pending: [dynamic]^Pending_Image
 
 drop_image :: proc(image: ^Pending_Image) {
     image.refs -= 1
+    // Later snapshots skip written images. Only failed writes still need bytes for retry.
+    if image.data != nil && (image.refs == 0 || sync.atomic_load(&image.written)) {
+        release(image.data)
+        image.data = nil
+    }
     if image.refs == 0 {
         release(image.name)
-        release(image.data)
         free(image)
     }
 }
