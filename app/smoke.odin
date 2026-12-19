@@ -182,9 +182,15 @@ when SMOKE {
         set_text("日本語ABC")
         poll()
         show()
-        assert(!hidden(history_controls) && obj(search, "window") == panel && obj(filters, "window") == panel)
+        assert(!hidden(search) && !hidden(filters) && obj(search, "window") == panel && obj(filters, "window") == panel)
         if glass := cls("NSGlassEffectView"); glass != nil {
-            assert(msg(bool, history_controls, "isKindOfClass:", glass))
+            surface := obj(panel, "contentView")
+            assert(msg(bool, surface, "isKindOfClass:", glass) && !msg(bool, panel, "isOpaque"))
+            assert(msg(bool, table, "isDescendantOf:", surface) && !msg(bool, scroll, "drawsBackground"))
+            assert(msg(bool, preview_text, "isDescendantOf:", surface))
+            assert(!msg(bool, preview, "drawsBackground") && !msg(bool, preview_text, "drawsBackground"))
+        } else {
+            assert(msg(bool, preview_text, "drawsBackground"))
         }
         assert(str(obj(search, "placeholderString")) == "Search clipboard...")
         assert(str(obj(filters, "labelForSegment:", int(4))) == "Pinned")
@@ -259,13 +265,13 @@ when SMOKE {
         assert(press("k") && press("s") && press("j") && press("s"))
         assert(!press("j", smoke_cmd))
         assert(press("\r", smoke_cmd | smoke_shift) && hidden(preview))
-        assert(press("m") && hidden(history_controls) && !hidden(separators))
+        assert(press("m") && hidden(search) && hidden(filters) && !hidden(separators))
         assert(hidden(footer) && msg(Rect, preview, "frame").y == 8)
         assert(str(obj(separators, "labelForSegment:", int(0))) == "1 Newline")
         assert(str(obj(preview_text, "string")) == "B\n日本語ABC")
         assert(press("2") && str(obj(preview_text, "string")) == "B,日本語ABC")
         assert(press("\x1b") && hidden(preview) && !editing() && selected_row() == 1)
-        assert(!hidden(history_controls) && hidden(separators))
+        assert(!hidden(search) && !hidden(filters) && hidden(separators))
         fmt.println("j/k navigation, slash search, s/m and Ctrl+S/Ctrl+M OK")
 
         check_keys(true)
