@@ -15,7 +15,13 @@ mode=${1:-release}
 bundle=build/MiniCap.app
 flags=(-o:speed -source-code-locations:filename "-path-prefix-map:$PWD=." "-path-prefix-map:$(dirname "$ODIN")=odin")
 case "$mode" in
-    test) exec "$ODIN" test model -out:build/tests ;;
+    test)
+        find app model -name '*_test.odin' -exec dirname {} \; | sort -u |
+        while IFS= read -r package; do
+            "$ODIN" test "$package" -out:build/tests
+        done
+        exit 0
+        ;;
     debug) bundle=build/MiniCapDebug.app; flags=(-debug -o:none) ;;
     smoke)
         bundle=build/MiniCapSmoke.app
@@ -39,7 +45,7 @@ if [[ $mode == smoke ]]; then
     plutil -replace CFBundleIdentifier -string local.naon.minicap.smoke "$plist"
 fi
 cp LICENSE "$bundle/Contents/Resources/LICENSE"
-"$ODIN" build app -minimum-os-version:14.0 "${flags[@]}" -out:"$exe"
+"$ODIN" build app/controller -minimum-os-version:14.0 "${flags[@]}" -out:"$exe"
 codesign --force --sign "${MINICAP_SIGN_IDENTITY:--}" "$bundle"
 codesign --verify --strict "$bundle"
 plutil -lint "$plist"

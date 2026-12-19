@@ -1,0 +1,39 @@
+package main
+
+import "base:runtime"
+import c "../cocoa"
+import ui "../panel"
+
+ui_methods :: proc(class: c.Obj) {
+    c.method(class, "statusClick:", status_click, "v@:@")
+    c.method(class, "windowDidResignKey:", resigned, "v@:@")
+    c.method(class, "controlTextDidChange:", text_changed, "v@:@")
+    c.method(class, "numberOfRowsInTableView:", row_count, "q@:@")
+    c.method(class, "tableView:viewForTableColumn:row:", table_cell, "@@:@@q")
+    row_class := c.objc_allocateClassPair(c.cls("NSTableRowView"), "MiniCapRow", 0)
+    for selector in ([]cstring{"drawBackgroundInRect:", "drawSelectionInRect:"}) {
+        c.method(row_class, selector, ui.draw_row, "v@:{CGRect={CGPoint=dd}{CGSize=dd}}")
+    }
+    c.objc_registerClassPair(row_class)
+    c.method(class, "tableView:rowViewForRow:", table_row, "@@:@q")
+    c.method(class, "tableView:didAddRowView:forRow:", style_row, "v@:@@q")
+    c.method(class, "tableViewSelectionDidChange:", focus_changed, "v@:@")
+    for action in ([]cstring{"show", "pauseRecording", "skipNext", "cancelQueue", "settings", "erase", "quit", "refresh", "updateMerge"}) {
+        c.method(class, action, ui_action, "v@:")
+    }
+}
+
+ui_action :: proc "c" (self, cmd: c.Obj) {
+    context = runtime.default_context()
+    switch cmd {
+    case c.sel("show"): show()
+    case c.sel("pauseRecording"): pause_recording()
+    case c.sel("skipNext"): skip_next()
+    case c.sel("cancelQueue"): cancel_queue()
+    case c.sel("settings"): settings()
+    case c.sel("erase"): erase()
+    case c.sel("quit"): c.send(app, "terminate:", c.Obj(nil))
+    case c.sel("refresh"): refresh()
+    case c.sel("updateMerge"): update_merge()
+    }
+}
