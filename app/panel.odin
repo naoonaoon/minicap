@@ -45,9 +45,16 @@ add_label :: proc(parent: Obj, text: string, frame: Rect) -> Obj {
     return label
 }
 
-segments :: proc(parent, labels: Obj, action: cstring, frame: Rect) -> Obj {
-    control := obj(cls("NSSegmentedControl"), "segmentedControlWithLabels:trackingMode:target:action:",
-                   labels, int(0), controller, sel(action))
+FILTER_ITEMS :: [m.Filter]struct { name, symbol: string }{
+    .All    = {"All", "square.grid.2x2"},
+    .Text   = {"Text", "text.alignleft"},
+    .URL    = {"URL", "link"},
+    .Image  = {"Images", "photo"},
+    .Pinned = {"Pinned", "pin.fill"},
+}
+
+segments :: proc(parent: Obj, factory: cstring, items: Obj, action: cstring, frame: Rect) -> Obj {
+    control := obj(cls("NSSegmentedControl"), factory, items, int(0), controller, sel(action))
     send(control, "setFrame:", frame)
     send(control, "setSelectedSegment:", int(0))
     send(parent, "addSubview:", control)
@@ -70,8 +77,16 @@ build_panel :: proc() {
     send(search, "setPlaceholderString:", ns("Search clipboard..."))
     send(search, "setDelegate:", controller)
     send(content, "addSubview:", search)
-    filters = segments(content, array(ns("All"), ns("Text"), ns("URL"), ns("Images"), ns("Pinned")),
-                       "refresh", {14,326,522,26})
+    images: [len(FILTER_ITEMS)]Obj
+    for item, filter in FILTER_ITEMS {
+        images[int(filter)] = obj(cls("NSImage"), "imageWithSystemSymbolName:accessibilityDescription:",
+                                  ns(item.symbol), ns(item.name))
+    }
+    filters = segments(content, "segmentedControlWithImages:trackingMode:target:action:",
+                       array(..images[:]), "refresh", {145,326,260,26})
+    for item, filter in FILTER_ITEMS {
+        send(filters, "setToolTip:forSegment:", ns(item.name), int(filter))
+    }
     scroll = make_view("NSScrollView", {8,8,534,310})
     send(scroll, "setHasVerticalScroller:", true)
     send(scroll, "setDrawsBackground:", false)
@@ -111,7 +126,8 @@ build_panel :: proc() {
     send(preview_text, "setVerticallyResizable:", true)
     send(preview, "setDocumentView:", preview_text)
     send(content, "addSubview:", preview)
-    separators = segments(content, array(ns("1 Newline"), ns("2 Comma"), ns("3 Space"), ns("4 Tab"), ns("5 None")),
+    separators = segments(content, "segmentedControlWithLabels:trackingMode:target:action:",
+                          array(ns("1 Newline"), ns("2 Comma"), ns("3 Space"), ns("4 Tab"), ns("5 None")),
                           "updateMerge", msg(Rect, search, "frame"))
     preview_mode(false)
 }
@@ -248,7 +264,11 @@ table_cell :: proc "c" (self, cmd, sender, column: Obj, row: int) -> Obj {
         send(cell, "addSubview:", thumb)
         if small == nil { thumbnail(value, thumb) }
     }
-    if item.pinned { add_label(cell, "◆", {450,6,18,20}) }
+    if item.pinned {
+        pin := make_view("NSImageView", {451,8,16,16})
+        send(pin, "setImage:", obj(filters, "imageForSegment:", int(m.Filter.Pinned)))
+        send(cell, "addSubview:", pin)
+    }
     if item.rank > 0 {
         buffer: [16]u8
         rank := add_label(cell, fmt.bprintf(buffer[:], "%d", item.rank), {468,6,40,20})
