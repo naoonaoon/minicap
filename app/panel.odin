@@ -151,6 +151,16 @@ show_message :: proc(message: string) {
     send(scroll, "setFrame:", area)
 }
 
+style_row :: proc "c" (self, cmd, sender, view: Obj, row: int) {
+    context = runtime.default_context()
+    item: View
+    color := obj(sender, "backgroundColor")
+    if get_view(row, &item) && item.rank > 0 {
+        color = obj(cls("NSColor"), "unemphasizedSelectedContentBackgroundColor")
+    }
+    send(view, "setBackgroundColor:", color)
+}
+
 table_cell :: proc "c" (self, cmd, sender, column: Obj, row: int) -> Obj {
     context = runtime.default_context()
     item: View
@@ -260,8 +270,9 @@ handle :: proc(event: Obj) -> bool {
         case .S:
             if !msg(bool, event, "isARepeat") && row >= 0 {
                 toggle(row)
-                refresh()
+                send(table, "reloadData")
                 select_row(row)
+                show_message("")
             }
             return true
         case .M:
