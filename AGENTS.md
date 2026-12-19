@@ -32,7 +32,15 @@ For changes to AppKit or the bridge, run the GUI checks in `app/smoke.inc`.
 make smoke
 ```
 
-The smoke app uses a temporary directory and private pasteboard. It simulates external key delivery. Verify direct paste manually with harmless sample text and Accessibility permission. Never log clipboard contents.
+CI runs the model tests through `make release`, which depends on `make test`. The smoke app uses temporary storage and a private pasteboard. It simulates permission checks and key delivery. Never log clipboard contents.
+
+### Manual desktop checks
+
+Use the regular app in a test account. Copy `alpha` and `日本語` separately, waiting for each to appear in history. Open a blank TextEdit document.
+
+- [ ] Press Cmd+Shift+V, then /, and compose `日本語` with the Japanese IME. Use Space to convert and Return to confirm. The panel should stay open and show the matching item. Press Esc twice to leave search and close the panel.
+- [ ] With Accessibility denied, reopen history. Use the arrow keys to move and `s` to select each item. Press Enter. Verify that MiniCap shows a permission message and leaves TextEdit empty. Reopen history with no selections, highlight `alpha`, and press Enter. Verify that Cmd+V in TextEdit pastes `alpha` once.
+- [ ] Grant Accessibility and relaunch MiniCap if needed. Place the caret in TextEdit. Open history, select `日本語` then `alpha` with `s`, and press Enter. Press Cmd+V twice, waiting for the queue to advance. Verify that TextEdit keeps focus and receives `日本語alpha` at the caret without another click.
 
 ## Commits and Pull Requests
 
