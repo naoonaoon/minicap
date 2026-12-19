@@ -11,6 +11,7 @@ handle_preview :: proc(key: ui.Panel_Key) -> bool {
             c.msg(bool, panel, "makeFirstResponder:", search)
             c.send(c.obj(search, "currentEditor"), "setSelectedRange:", search_selection)
         }
+        show_message("")
     } else if key == .Return {
         put(c.auto_release(c.obj(c.obj(preview_text, "string"), "copy")), .Text, .Once)
     } else { return false }
@@ -20,7 +21,7 @@ handle_preview :: proc(key: ui.Panel_Key) -> bool {
 preview_mode :: proc(on: bool) {
     c.send(preview, "setHidden:", !on)
     c.send(separators, "setHidden:", !on)
-    for view in ([]c.Obj{scroll, search, filters}) { c.send(view, "setHidden:", on) }
+    for view in ([]c.Obj{scroll, search, filters, help_button}) { c.send(view, "setHidden:", on) }
     if !on { c.send(preview_text, "setString:", c.ns("")) }
     c.msg(bool, panel, "makeFirstResponder:", on ? preview_text : table)
 }

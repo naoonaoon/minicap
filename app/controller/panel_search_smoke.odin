@@ -20,13 +20,14 @@ when SMOKE {
         } else {
             assert(c.msg(bool, preview_text, "drawsBackground"))
         }
-        assert(c.str(c.obj(search, "placeholderString")) == "Search clipboard...")
+        assert(c.str(c.obj(search, "placeholderString")) == "Search clipboard...    /")
+        check_guide()
         check_filters()
         check_menu()
         assert(hidden(footer) && c.msg(c.Rect, scroll, "frame").y == 8)
         assert(!editing())
         c.send(app, "sendEvent:", key_event("/"))
-        assert(editing() && query() == "" && hidden(footer))
+        assert(editing() && query() == "" && !hidden(footer))
         for key in ([]string{"j", "k", "/", "p", "d"}) { assert(!press(key)) }
         check_composition()
         c.send(search, "setStringValue:", c.ns("語ab"))

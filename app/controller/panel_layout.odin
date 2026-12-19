@@ -3,6 +3,8 @@ package main
 import c "../cocoa"
 import ui "../panel"
 
+HISTORY_FRAME :: c.Rect{8,8,534,310}
+
 build_panel :: proc() {
     titled_full_size :: 1 | (1 << 15)
     panel = c.obj(c.obj(panel_class, "alloc"), "initWithContentRect:styleMask:backing:defer:",
@@ -14,12 +16,12 @@ build_panel :: proc() {
     c.send(panel, "setCollectionBehavior:", int(2 | FULL_SCREEN_AUXILIARY))
     c.send(panel, "setDelegate:", controller)
     content, uses_glass := ui.panel_content(panel, 20)
-    search = ui.make_view("NSSearchField", {14,360,522,32})
+    search = ui.make_view("NSSearchField", {14,360,482,32})
     c.send(search, "setControlSize:", int(3))
     c.send(search, "setDelegate:", controller)
     c.send(content, "addSubview:", search)
     filters = segments(content, len(ui.FILTER_ITEMS), "refresh", {145,326,260,26})
-    scroll = ui.make_view("NSScrollView", {8,8,534,310})
+    scroll = ui.make_view("NSScrollView", HISTORY_FRAME)
     c.send(scroll, "setHasVerticalScroller:", true)
     c.send(scroll, "setDrawsBackground:", false)
     table = ui.make_view("NSTableView", c.msg(c.Rect, scroll, "bounds"))
@@ -58,7 +60,9 @@ build_panel :: proc() {
     c.send(preview_text, "setVerticallyResizable:", true)
     c.send(preview, "setDocumentView:", preview_text)
     c.send(content, "addSubview:", preview)
-    separators = segments(content, len(separator_labels()), "updateMerge", c.msg(c.Rect, search, "frame"))
+    separators = segments(content, len(separator_labels()), "updateMerge", {14,360,522,32})
+    help_button = settings_button(content, "?", "showGuide", {500,360,36,32})
+    c.send(help_button, "setBezelStyle:", int(9))
     translate_panel()
     preview_mode(false)
 }

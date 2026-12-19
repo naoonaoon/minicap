@@ -56,7 +56,7 @@ when SMOKE {
         c.send(options.save_button, "performClick:", c.Obj(nil))
         assert(c.str(c.obj(prefs, "stringForKey:", c.ns("language"))) == "ja")
         assert(c.str(c.obj(pause_item, "title")) == "一時停止")
-        assert(c.str(c.obj(search, "placeholderString")) == "クリップボードを検索…")
+        assert(c.str(c.obj(search, "placeholderString")) == "クリップボードを検索…    /")
         check_hud("残り2件", "B")
         assert(!visible(options.window) && history.limit == 499)
         assert(c.msg(int, prefs, "integerForKey:", c.ns("limit")) == 499)

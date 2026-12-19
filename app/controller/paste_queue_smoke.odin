@@ -24,7 +24,7 @@ when SMOKE {
         check_hud("2 left", "B")
         check_hud_variants()
         check_settings()
-        fmt.println("No shortcut hints, expanded list and preview, permission message OK")
+        fmt.println("Permission message takes priority over selection hints OK")
         // Keep the intervening copy out of the next history test.
         set_paused(true)
         send_hotkey(2, true)

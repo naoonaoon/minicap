@@ -38,7 +38,10 @@ save_language :: proc(use_japanese: bool) {
 }
 
 translate_panel :: proc() {
-    c.send(search, "setPlaceholderString:", c.ns(tr("Search clipboard...", "クリップボードを検索…")))
+    title := c.ns(tr("Keyboard shortcuts (?)", "ショートカット (?)"))
+    c.send(help_button, "setToolTip:", title)
+    c.send(help_button, "setAccessibilityLabel:", title)
+    c.send(search, "setPlaceholderString:", c.ns(tr("Search clipboard...    /", "クリップボードを検索…    /")))
     for item, filter in ui.FILTER_ITEMS {
         name := c.ns(tr(item.name, item.ja))
         icon := c.obj(c.cls("NSImage"), "imageWithSystemSymbolName:accessibilityDescription:",

@@ -34,6 +34,7 @@ table_cell :: proc "c" (self, cmd, sender, column: c.Obj, row: int) -> c.Obj {
     c.send(icon, "setImage:", cached)
     c.send(icon, "setToolTip:", source)
     c.send(cell, "addSubview:", icon)
+    add_picker(cell, icon, item.rank > 0)
     value := c.ns(item.value)
     image := item.kind == .Image
     if image {

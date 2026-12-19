@@ -5,6 +5,10 @@ import c "../cocoa"
 import ui "../panel"
 
 ui_methods :: proc(class: c.Obj) {
+    c.method(class, "windowDidUpdate:", panel_updated, "v@:@")
+    c.method(class, "pickRow:", pick_row, "v@:@")
+    c.method(class, "mouseEntered:", hover_picker, "v@:@")
+    c.method(class, "mouseExited:", hover_picker, "v@:@")
     c.method(class, "statusClick:", status_click, "v@:@")
     c.method(class, "windowDidResignKey:", resigned, "v@:@")
     c.method(class, "controlTextDidChange:", text_changed, "v@:@")
@@ -18,7 +22,7 @@ ui_methods :: proc(class: c.Obj) {
     c.method(class, "tableView:rowViewForRow:", table_row, "@@:@q")
     c.method(class, "tableView:didAddRowView:forRow:", style_row, "v@:@@q")
     c.method(class, "tableViewSelectionDidChange:", focus_changed, "v@:@")
-    for action in ([]cstring{"pauseRecording", "settings", "saveSettings", "cancelSettings", "erase", "quit", "refresh", "updateMerge"}) {
+    for action in ([]cstring{"pauseRecording", "settings", "saveSettings", "cancelSettings", "showGuide", "closeGuide", "erase", "quit", "refresh", "updateMerge"}) {
         c.method(class, action, ui_action, "v@:")
     }
 }
@@ -30,6 +34,8 @@ ui_action :: proc "c" (self, cmd: c.Obj) {
     case c.sel("saveSettings"): save_settings()
     case c.sel("cancelSettings"): c.send(options.window, "close")
     case c.sel("settings"): settings()
+    case c.sel("showGuide"): show_guide()
+    case c.sel("closeGuide"): close_guide()
     case c.sel("erase"): erase()
     case c.sel("quit"): c.send(app, "terminate:", c.Obj(nil))
     case c.sel("refresh"): refresh()
