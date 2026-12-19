@@ -57,7 +57,7 @@ jobs:
           (github.event_name == 'push' || steps.coverage.outcome == 'success')
         run: echo "verified=true" >> "$GITHUB_OUTPUT"
 
-  missing:
+  verification:
     needs: check
     if: always()
     runs-on: ubuntu-latest
