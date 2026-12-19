@@ -4,12 +4,13 @@
 
 MiniCap is a local clipboard manager for Apple Silicon Macs running macOS 14 or later.
 
-- `model/` contains Odin code for history, search, selection, paste queues, merging, and persistence. Keep these operations independent of AppKit.
-- `app/main.odin` starts AppKit and registers the application and panel classes. `app/cocoa.odin` calls the system Objective-C runtime with fixed arm64 signatures. Match argument and return types to the macOS SDK.
-- `app/history.odin` maps table rows to model entries. Views borrow strings until the next model mutation. `app/panel.odin` presents history and the queue. `app/menu.odin` defines menu actions and settings.
-- `app/clipboard.odin` tracks pasteboard changes, applies privacy exclusions, and records accepted clips in Odin. It marks MiniCap’s own writes as seen.
-- `app/store.odin` owns pending image bytes. Each save sends a history snapshot and the image names retained by history and the queue to the serial writer. A failed image stays available for pasting and retry.
-- Odin copies selected clips into the queue. `app/delivery.odin` owns the temporary hotkeys and delayed Cmd+V events. It advances the queue after delivery.
+- `model/` owns history, search, selection, paste queues, merging, and persistence. Keep it independent of AppKit. Model tests live beside the code they cover.
+- `app/controller/` is the main package. `main.odin` registers AppKit classes, `lifecycle.odin` starts and stops the app, and `actions.odin` connects menus and panel callbacks.
+- `app/cocoa/` calls the Objective-C runtime with fixed arm64 signatures. Match argument and return types to the macOS SDK.
+- `app/clipboard/` checks privacy exclusions and reads text, URLs, and images. In the controller, `capture.odin` records accepted changes and `copy.odin` marks MiniCap’s own writes as seen.
+- `app/panel/` defines controls, row drawing, and key codes. In the controller, `panel_*.odin` handles layout, cells, keys, and merge previews. `history.odin` maps rows to model entries. Views borrow strings until the next model mutation.
+- `app/storage/` owns pending images and write jobs. `app/controller/store.odin` sends the serial writer a history snapshot and the image names retained by history and the queue. Failed images stay available for paste and retry.
+- `app/delivery/` binds Carbon and Application Services. In the controller, `hotkeys.odin` handles shortcuts, `paste_queue.odin` manages temporary keys, and `paste.odin` advances the queue after delayed Cmd+V delivery.
 - `app/Info.plist` defines bundle metadata. Generated binaries and bundles belong in `build/`.
 
 All app and test source is Odin. AppKit provides native text composition, panels, menus and the pasteboard through the macOS Objective-C runtime. Carbon registers global shortcuts. Accessibility and Core Graphics authorize and deliver key events to the original process. ImageIO decodes thumbnails. Dispatch runs the serial writer and returns UI updates to the main queue.
@@ -25,13 +26,13 @@ Use `make debug` for a debug bundle. The default signature is ad hoc. Set `MINIC
 
 ## Coding Style
 
-Use four spaces for indentation. Follow Odin’s existing `snake_case` procedures and capitalized types. Use lowerCamelCase for AppKit selectors. Initialize the Odin context in callbacks from macOS before calling Odin procedures. Keep UI state on the main thread and pass owned snapshots to the serial writer.
+Keep each Odin file within 80 physical lines, including comments and blank lines. Split files by behavior. Use four spaces for indentation. Follow Odin’s existing `snake_case` procedures and capitalized types. Use lowerCamelCase for AppKit selectors. Initialize the Odin context in callbacks from macOS before calling Odin procedures. Keep UI state on the main thread and pass owned snapshots to the serial writer.
 
 ## Testing
 
-Run Odin’s `core:testing` suite with `make test`. Add behavior-focused `@(test)` procedures to `model/*_test.odin`, following names such as `snapshot_roundtrip`.
+Run `make test` to check the 80-line limit and run Odin’s `core:testing` suite in each package with `*_test.odin` files under `model/` or `app/`. Add behavior-focused `@(test)` procedures to `model/*_test.odin`, following names such as `snapshot_roundtrip`.
 
-For changes to the app or macOS bindings, run the GUI checks in `app/smoke.odin` and `app/storage_smoke.odin` from a desktop session.
+For changes to the app or macOS bindings, run the GUI checks in `app/controller/*_smoke.odin` from a desktop session.
 
 ```sh
 make smoke

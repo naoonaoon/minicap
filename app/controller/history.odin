@@ -1,6 +1,6 @@
 package main
 
-import m "../model"
+import m "../../model"
 
 history := m.History{limit=500}
 rows: [dynamic]int

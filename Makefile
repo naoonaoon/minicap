@@ -1,5 +1,5 @@
 .NOTPARALLEL:
-.PHONY: build debug run test smoke release clean
+.PHONY: build debug run test check-lines smoke release clean
 build:
 	./build.sh release
 
@@ -9,7 +9,11 @@ debug:
 run: build
 	open build/MiniCap.app
 
-test:
+check-lines:
+	find . -name .git -prune -o -path ./build -prune -o -type f -name '*.odin' \
+	    -exec awk 'FNR == 81 { print FILENAME " exceeds 80 lines"; bad = 1 } END { exit bad }' {} +
+
+test: check-lines
 	./build.sh test
 
 smoke:
