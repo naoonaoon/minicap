@@ -1,5 +1,7 @@
 # MiniCap
 
+![Paste an email address and surname in order, then merge Mina and Rivera with a space and paste the full name.](docs/media/paste-queue.gif)
+
 English · [日本語](README.ja.md)
 
 **Copy several items, then paste them one at a time with `Cmd+V`.**
@@ -23,10 +25,6 @@ If Homebrew requires explicit trust, run `brew tap naoonaoon/tap`, review the fo
 
 ## Try a paste queue
 
-![Select an email address and a surname, then press Cmd+V in each field to paste them in order.](docs/media/paste-queue.gif)
-
-[Download the MP4](docs/media/paste-queue.mp4?raw=true)
-
 Copy these fictional values one line at a time. Wait about a second between copies. Allow clipboard access if macOS asks.
 
 ```text
@@ -45,6 +43,15 @@ mina@example.com
 4. Press `Cmd+V` to paste **mina@example.com**. When the queue shows **1 left**, move to the surname field and press `Cmd+V` to paste **Rivera**.
 
 Normal paste resumes when the queue is empty. New copies leave the queue intact.
+
+## Merge a first and last name
+
+The second half of the demo uses the same history and requires Accessibility access.
+
+1. Click the full name field and press `Cmd+Shift+V`.
+2. Press `j` twice to reach **Mina**, then `s` to select it. Press `k` to move up to **Rivera**, then `s` again.
+3. Press `m` to preview the merge. Press `3` for **Space**.
+4. When the preview shows **Mina Rivera**, press `Enter` to paste the full name.
 
 ## Other installation options
 
