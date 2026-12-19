@@ -26,7 +26,7 @@
 
 ## Install with Homebrew
 
-**Apple Silicon · macOS 14 or later** · v0.4.0 pre-release
+**Apple Silicon · macOS 14 or later** · v0.4.1 pre-release
 
 ```sh
 brew install naoonaoon/tap/minicap
@@ -49,10 +49,10 @@ In Finder, press `Cmd+Shift+G` and enter the path printed by `brew --prefix mini
 <details>
 <summary>Prebuilt app</summary>
 
-Download `MiniCap-v0.4.0-macos-arm64.zip` and `checksums.txt` from the [v0.4.0 pre-release](https://github.com/naoonaoon/minicap/releases/tag/v0.4.0). Run this command in the download directory and compare the digest with the corresponding line in `checksums.txt`.
+Download `MiniCap-v0.4.1-macos-arm64.zip` and `checksums.txt` from the [v0.4.1 pre-release](https://github.com/naoonaoon/minicap/releases/tag/v0.4.1). Run this command in the download directory and compare the digest with the corresponding line in `checksums.txt`.
 
 ```sh
-shasum -a 256 MiniCap-v0.4.0-macos-arm64.zip
+shasum -a 256 MiniCap-v0.4.1-macos-arm64.zip
 ```
 
 If the digest matches, unzip the archive and move **MiniCap.app** to **Applications** before opening it. The app has an ad hoc signature. Apple has not notarized it. macOS may warn or block the first launch. If blocked, use the source build below.
@@ -67,7 +67,7 @@ Install Xcode Command Line Tools. The build fetches Odin `dev-2026-12` and verif
 ```sh
 git clone https://github.com/naoonaoon/minicap.git
 cd minicap
-git checkout v0.4.0
+git checkout v0.4.1
 make test
 make build
 ```
