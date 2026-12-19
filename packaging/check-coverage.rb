@@ -14,7 +14,12 @@ paths = read_command(*diff, "--name-only", "-z", "--", "app", "model").split("\0
 tests, production = paths.partition do |path|
   path.end_with?("_test.odin") || path.match?(%r{\Aapp/controller/[^/]+_smoke\.odin\z})
 end
-exit if production.none? { |path| path.end_with?(".odin") || path.start_with?("app/Resources/") }
+production.delete_if { |path| path.start_with?("model/testdata/") }
+if production == ["app/Info.plist"]
+  edits = read_command(*diff, "-U0", "--", production.first).lines.grep(/^[+-](?![+-])/)
+  exit if edits.size == 2 && edits.all? { |line| line.match?(%r{^[+-]\s*<key>CFBundleShortVersionString</key>\s*<string>\d+\.\d+\.\d+</string>\s*$}) }
+end
+exit if production.empty?
 
 pr = JSON.parse(File.read(ENV.fetch("GITHUB_EVENT_PATH"))).fetch("pull_request")
 body = pr["body"].to_s.gsub(/<!--.*?-->/m, "").strip
@@ -40,7 +45,7 @@ end
 
 tests.each do |path|
   patch = read_command(*diff, "-U0", "--", ":(literal)#{path}")
-  next unless patch.match?(/^\+\s*(?:assert|testing\.expect\w*)\s*\((?!\s*true\s*\))/)
+  next unless patch.match?(/^\+[ \t]*(?:assert\(|testing\.expect\w*\(\w+,)(?!\s*true\s*\))/)
   exit if body.lines.any? { |line| line.start_with?("Test: #{path} - ") && !line.split(" - ", 2).last.strip.empty? }
 end
 abort "Add a behavior assertion and describe its expected outcome in Test, or request a reviewed exception."
