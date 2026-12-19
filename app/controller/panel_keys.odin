@@ -45,7 +45,7 @@ handle :: proc(event: c.Obj) -> bool {
             return true
         case .M:
             if len(history.selected) < 2 {
-                show_message("Select at least two items to merge.")
+                show_message(tr("Select at least two items to merge.", "結合する項目を2件以上選んでください。"))
             } else {
                 search_selection = searching ? c.msg(c.Range, editor, "selectedRange") : c.Range{NOT_FOUND,0}
                 update_merge()

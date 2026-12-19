@@ -4,7 +4,7 @@ import "core:fmt"
 import c "../cocoa"
 
 Settings_Window :: struct {
-    window, limit, shortcut, message, save_button: c.Obj,
+    window, language, limit, shortcut, message, save_button: c.Obj,
 }
 
 options: Settings_Window
@@ -15,6 +15,7 @@ settings :: proc() {
     if !c.msg(bool, options.window, "isVisible") {
         c.send(options.limit, "setIntegerValue:", history.limit)
         c.send(options.shortcut, "selectItemAtIndex:", binding)
+        c.send(options.language, "selectItemAtIndex:", int(japanese))
         validate_settings()
     }
     c.send(options.window, "makeKeyAndOrderFront:", c.Obj(nil))
@@ -28,11 +29,11 @@ validate_settings :: proc() -> int {
         n = n*10 + int(ch-'0')
         if n > 5000 { n = 0; break }
     }
-    text := "Keep 1 to 5,000. Pinned items stay."
+    text := tr("Keep 1 to 5,000. Pinned items stay.", "1〜5,000件。ピン留めは残ります。")
     color: cstring = "secondaryLabelColor"
     buffer: [96]byte
     if n == 0 {
-        text = "Enter a whole number from 1 to 5,000."
+        text = tr("Enter a whole number from 1 to 5,000.", "1〜5,000の整数を入力してください。")
         color = "systemRedColor"
     } else if n < history.limit {
         removed := -n
@@ -40,8 +41,8 @@ validate_settings :: proc() -> int {
             if !item.pinned { removed += 1 }
         }
         if removed > 0 {
-            text = removed == 1 ? "Saving removes the oldest unpinned item." :
-                   fmt.bprintf(buffer[:], "Saving removes the %d oldest unpinned items.", removed)
+            text = removed == 1 ? tr("Saving removes the oldest unpinned item.", "保存するとピン留めを除く最も古い1件を削除します。") :
+                   fmt.bprintf(buffer[:], tr("Saving removes the %d oldest unpinned items.", "保存するとピン留めを除く古い順に%d件削除します。"), removed)
             color = "systemOrangeColor"
         }
     }
@@ -66,5 +67,7 @@ save_settings :: proc() {
         save()
         refresh()
     }
+    use_japanese := c.msg(int, options.language, "indexOfSelectedItem") == 1
     c.send(options.window, "close")
+    save_language(use_japanese)
 }

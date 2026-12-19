@@ -53,7 +53,7 @@ table_cell :: proc "c" (self, cmd, sender, column: c.Obj, row: int) -> c.Obj {
         rank := ui.add_label(cell, fmt.bprintf(buffer[:], "%d", item.rank), {468,6,40,20})
         c.send(rank, "setAlignment:", int(1))
     }
-    line := image ? c.ns("Image") : c.obj(value, "stringByReplacingOccurrencesOfString:withString:", c.ns("\n"), c.ns("  "))
+    line := image ? c.ns(tr("Image", "画像")) : c.obj(value, "stringByReplacingOccurrencesOfString:withString:", c.ns("\n"), c.ns("  "))
     title := c.obj(c.obj(c.cls("NSMutableAttributedString"), "alloc"), "initWithString:", line)
     defer c.release(title)
     paragraph := c.auto_release(c.obj(c.cls("NSMutableParagraphStyle"), "new"))

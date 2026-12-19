@@ -33,6 +33,7 @@ launch :: proc "c" (self, cmd, note: c.Obj) {
     set_limit(c.msg(int, prefs, "integerForKey:", c.ns("limit")))
     init_store(root)
     set_paused(c.msg(bool, prefs, "boolForKey:", c.ns("paused")))
+    load_language()
     build_menu()
     timer := c.obj(c.cls("NSTimer"), "scheduledTimerWithTimeInterval:target:selector:userInfo:repeats:",
                  f64(0.4), controller, c.sel("poll:"), c.Obj(nil), true)

@@ -25,20 +25,20 @@ request_access :: proc() {
 
 paste_denied :: proc(queued: bool) {
     if queued { cancel_queue() }
-    c.send(c.obj(status, "button"), "setToolTip:", c.ns("Copied. Allow MiniCap to control your Mac in Privacy & Security to paste directly."))
+    c.send(c.obj(status, "button"), "setToolTip:", c.ns(paste_warning()))
     request_access()
 }
 
 begin_queue :: proc() {
     cancel_queue()
     if !can_paste() {
-        show_message("Allow MiniCap to control your Mac in System Settings > Privacy & Security.")
+        show_message(tr("Allow MiniCap to control your Mac in System Settings > Privacy & Security.", "システム設定の「プライバシーとセキュリティ」でMiniCapに操作を許可してください。"))
         request_access()
         return
     }
     if !keys.register_key(keys.KEY_V, keys.CMD_KEY, 2, true, &next_key) || !keys.register_key(0x35, 0, 3, true, &cancel_key) {
         cancel_queue()
-        show_message("Cannot start the queue. Cmd+V or Esc is already in use.")
+        show_message(tr("Cannot start the queue. Cmd+V or Esc is already in use.", "⌘V または Esc が使用中のためキューを開始できません。"))
         return
     }
     m.start(&queue, &history)

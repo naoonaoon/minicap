@@ -17,7 +17,7 @@ status_click :: proc "c" (self, cmd, sender: c.Obj) {
 }
 
 update_status :: proc() {
-    c.send(pause_item, "setTitle:", c.ns(paused ? "Resume" : "Pause"))
+    c.send(pause_item, "setTitle:", c.ns(paused ? tr("Resume", "再開") : tr("Pause", "一時停止")))
     image := c.obj(c.cls("NSImage"), "imageNamed:", c.ns("MiniCapTemplate"))
     if paused {
         image = c.obj(c.cls("NSImage"), "imageWithSystemSymbolName:accessibilityDescription:",
@@ -38,14 +38,18 @@ build_menu :: proc() {
     thumbs = c.obj(c.cls("NSCache"), "new")
     c.send(thumbs, "setCountLimit:", int(32))
     menu = c.obj(c.cls("NSMenu"), "new")
+    populate_menu()
+}
+
+populate_menu :: proc() {
     header := c.obj(menu, "addItemWithTitle:action:keyEquivalent:", c.ns(""), c.Obj(nil), c.ns(""))
     c.send(header, "setEnabled:", false)
     c.send(header, "setView:", menu_header())
     c.send(menu, "addItem:", c.obj(c.cls("NSMenuItem"), "separatorItem"))
-    pause_item = menu_item("Pause", "pauseRecording")
-    menu_item("Settings…", "settings", ",")
+    pause_item = menu_item("", "pauseRecording")
+    menu_item(tr("Settings…", "設定…"), "settings", ",")
     c.send(menu, "addItem:", c.obj(c.cls("NSMenuItem"), "separatorItem"))
-    menu_item("Quit", "quit", "q")
+    menu_item(tr("Quit", "終了"), "quit", "q")
     update_status()
 }
 
@@ -53,24 +57,4 @@ pause_recording :: proc() {
     set_paused(!paused)
     c.send(prefs, "setBool:forKey:", paused, c.ns("paused"))
     update_status()
-}
-
-erase :: proc() {
-    alert := c.obj(c.cls("NSAlert"), "new")
-    defer c.release(alert)
-    c.send(alert, "setMessageText:", c.ns("Clear all history, including pinned items and the queue?"))
-    c.obj(alert, "addButtonWithTitle:", c.ns("Cancel"))
-    c.obj(alert, "addButtonWithTitle:", c.ns("Clear history"))
-    if c.msg(int, alert, "runModal") == 1001 {
-        erase_confirmed()
-        validate_settings()
-    }
-}
-
-erase_confirmed :: proc() {
-    cancel_queue()
-    clear_history()
-    c.send(thumbs, "removeAllObjects")
-    save(.Clear)
-    refresh()
 }

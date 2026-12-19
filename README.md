@@ -139,7 +139,7 @@ MiniCap stores **unencrypted history** in `~/Library/Application Support/MiniCap
 
 Right-click the menu bar icon and choose **Pause** to stop recording or **Resume** to start again. MiniCap still honors app exclusions saved in earlier versions.
 
-Open **Settings…** to change the history shortcut or the limit of 500 unpinned items. **Clear history…** asks for confirmation before removing all history, including pins and the paste queue. The system clipboard keeps its contents.
+Open **Settings…** to choose English or Japanese, change the history shortcut, or adjust the limit of 500 unpinned items. The language changes when you save. **Clear history…** asks for confirmation before removing all history, including pins and the paste queue. The system clipboard keeps its contents.
 
 ## Known limitations
 
