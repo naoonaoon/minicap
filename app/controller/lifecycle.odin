@@ -66,8 +66,9 @@ timer_fired :: proc "c" (self, cmd, timer: c.Obj) {
 
 poll :: proc() {
     switch capture() {
-    case .Skipped: update_status()
-    case .Recorded: if c.msg(bool, panel, "isVisible") { refresh() }
+    case .Recorded:
+        if c.msg(bool, panel, "isVisible") { refresh() }
+        if c.msg(bool, options.window, "isVisible") { validate_settings() }
     case .Ignored:
     }
 }

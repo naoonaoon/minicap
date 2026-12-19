@@ -39,6 +39,7 @@ resigned :: proc "c" (self, cmd, note: c.Obj) {
 
 text_changed :: proc "c" (self, cmd, note: c.Obj) {
     context = runtime.default_context()
+    if c.obj(note, "object") == options.limit { validate_settings(); return }
     refresh()
 }
 

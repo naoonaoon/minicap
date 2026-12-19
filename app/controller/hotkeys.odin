@@ -34,7 +34,7 @@ hotkey :: proc "c" (handler, event, data: c.Obj) -> i32 {
     case 2:
         // Repeated presses produce only one paste, on the matching release.
         if down {
-            held = !busy
+            held = !busy && !c.msg(bool, options.window, "isKeyWindow")
         } else if held {
             held = false
             first: View

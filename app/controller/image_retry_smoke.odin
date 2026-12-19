@@ -46,7 +46,7 @@ when SMOKE {
         show()
         select_row(1)
         assert(press("\r") && c.msg(bool, c.obj(board, "dataForType:", clipboard.NSPasteboardTypePNG), "isEqual:", png))
-        fmt.println("skip boundary, pending image, failed image excluded OK")
+        fmt.println("pending image, failed image excluded OK")
         if c.msg(bool, fm, "fileExistsAtPath:", blocked) {
             assert(c.msg(bool, fm, "removeItemAtPath:error:", blocked, c.Obj(nil)))
         }
@@ -57,7 +57,7 @@ when SMOKE {
         clear_history()
         assert(m.restore(&history, c.str(storage.path)) && search_rows("", .Image) == 2)
         assert(search_rows("excluded", .All) == 0)
-        for term in ([]string{"allowed after resume", "earlier", "later", "after disabling", "after failure"}) {
+        for term in ([]string{"allowed after resume", "after failure"}) {
             assert(search_rows(term, .All) == 1)
         }
         fmt.println("disk restore, privacy, image retry OK")
