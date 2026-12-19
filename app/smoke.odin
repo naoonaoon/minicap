@@ -305,6 +305,44 @@ when SMOKE {
         toggle(0)
         toggle(1)
         assert(press("\r"))
+        send_hotkey(2, true)
+        send_hotkey(2, false)
+        assert(busy)
+        show()
+        toggle(1)
+        toggle(0)
+        assert(press("\r"))
+        simulate_access = false
+        after(150, check_replacement_queue)
+    }
+
+    check_replacement_queue :: proc "c" (_: rawptr) {
+        context = runtime.default_context()
+        first: View
+        assert(!busy && sent_keys == 0 && next_view(&first) == 2 && first.value == "日本語ABC")
+        check_keys(false)
+        fmt.println("Stale permission check preserves the replacement queue OK")
+        simulate_access = true
+        send_hotkey(2, true)
+        send_hotkey(2, false)
+        assert(busy && board_text() == "日本語ABC")
+        simulate_focus_loss = true
+        simulate_access = false
+        after(150, check_revoked_without_focus)
+    }
+
+    check_revoked_without_focus :: proc "c" (_: rawptr) {
+        context = runtime.default_context()
+        simulate_focus_loss = false
+        assert(!busy && sent_keys == 0 && board_text() == "日本語ABC")
+        assert(m.remaining(&queue) == 0 && !visible(hud))
+        check_keys(true)
+        fmt.println("Revocation with focus loss releases both queue hotkeys OK")
+        simulate_access = true
+        show()
+        toggle(0)
+        toggle(1)
+        assert(press("\r"))
         test_step(0)
     }
 
