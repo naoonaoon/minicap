@@ -128,11 +128,11 @@ select_row :: proc(index: int) {
     send(table, "scrollRowToVisible:", row)
 }
 
-refresh :: proc() {
+refresh :: proc(row := 0) {
     if panel == nil { return }
     count := search_rows(str(obj(search, "stringValue")), m.Filter(msg(int, filters, "selectedSegment")))
     send(table, "reloadData")
-    select_row(0)
+    select_row(row)
     if !msg(bool, preview, "isHidden") {
         if len(history.selected) >= 2 { update_merge(); return }
         preview_mode(false)
@@ -161,12 +161,27 @@ style_row :: proc "c" (self, cmd, sender, view: Obj, row: int) {
     send(view, "setBackgroundColor:", color)
 }
 
+FOCUS_TAG :: 1
+
+focus_changed :: proc "c" (self, cmd, note: Obj) {
+    context = runtime.default_context()
+    selected := msg(int, table, "selectedRow")
+    visible := msg(Range, table, "rowsInRect:", msg(Rect, table, "visibleRect"))
+    for row in visible.location..<visible.location+visible.length {
+        cell := obj(table, "viewAtColumn:row:makeIfNecessary:", int(0), row, false)
+        send(obj(cell, "viewWithTag:", int(FOCUS_TAG)), "setHidden:", row != selected)
+    }
+}
+
 table_cell :: proc "c" (self, cmd, sender, column: Obj, row: int) -> Obj {
     context = runtime.default_context()
     item: View
     if !get_view(row, &item) { return nil }
     cell := make_view("NSTableCellView", {0,0,510,32})
-    icon := make_view("NSImageView", {6,6,20,20})
+    focus := add_label(cell, "›", {0,6,12,20})
+    send(focus, "setTag:", int(FOCUS_TAG))
+    send(focus, "setHidden:", row != msg(int, sender, "selectedRow"))
+    icon := make_view("NSImageView", {12,6,20,20})
     source := ns(item.source)
     cached := obj(icons, "objectForKey:", source)
     if cached == nil && len(item.source) > 0 {
@@ -183,32 +198,34 @@ table_cell :: proc "c" (self, cmd, sender, column: Obj, row: int) -> Obj {
     value := ns(item.value)
     image := item.kind == .Image
     if image {
-        thumb := make_view("NSImageView", {34,1,46,30})
+        thumb := make_view("NSImageView", {38,1,46,30})
         small := obj(thumbs, "objectForKey:", value)
         send(thumb, "setImage:", small)
         send(cell, "addSubview:", thumb)
         if small == nil { thumbnail(value, thumb) }
     }
-    prefix := ns("")
+    if item.pinned { add_label(cell, "◆", {450,6,18,20}) }
     if item.rank > 0 {
-        buffer: [32]u8
-        prefix = ns(fmt.bprintf(buffer[:], "[%d]  ", item.rank))
+        buffer: [16]u8
+        rank := add_label(cell, fmt.bprintf(buffer[:], "%d", item.rank), {468,6,40,20})
+        send(rank, "setAlignment:", int(1))
     }
-    if item.pinned { prefix = obj(prefix, "stringByAppendingString:", ns("◆  ")) }
     line := image ? ns("Image") : obj(value, "stringByReplacingOccurrencesOfString:withString:", ns("\n"), ns("  "))
-    title := obj(obj(cls("NSMutableAttributedString"), "alloc"), "initWithString:", obj(prefix, "stringByAppendingString:", line))
+    title := obj(obj(cls("NSMutableAttributedString"), "alloc"), "initWithString:", line)
     defer release(title)
     query := obj(search, "stringValue")
     if msg(int, query, "length") > 0 {
         match := msg(Range, line, "rangeOfString:options:", query, int(1))
         if match.location != NOT_FOUND {
-            match.location += msg(int, prefix, "length")
             color := obj(obj(cls("NSColor"), "systemYellowColor"), "colorWithAlphaComponent:", f64(0.45))
             send(title, "addAttribute:value:range:", NSBackgroundColorAttributeName, color, match)
         }
     }
-    label := add_label(cell, "", {image ? 88 : 34,6,image ? 410 : 470,20})
+    left: f64 = image ? 90 : 38
+    label := add_label(cell, "", {left,6,446-left,20})
     send(label, "setAttributedStringValue:", title)
+    send(label, "setMaximumNumberOfLines:", int(1))
+    send(obj(label, "cell"), "setTruncatesLastVisibleLine:", true)
     send(label, "setLineBreakMode:", int(4))
     send(cell, "setTextField:", label)
     return cell
@@ -295,8 +312,7 @@ handle :: proc(event: Obj) -> bool {
         if row >= 0 && !msg(bool, event, "isARepeat") {
             edit(row, key == .P)
             save()
-            refresh()
-            select_row(row)
+            refresh(row)
         }
     case .Return:
         if len(history.selected) > 0 { begin_queue() } else { put_selection(.Copy_Only) }
