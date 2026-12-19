@@ -130,7 +130,11 @@ when SMOKE {
         case "d": code = 0x02
         case "s": code = 0x01
         case "m": code = 0x2e
+        case "1": code = 0x12
         case "2": code = 0x13
+        case "3": code = 0x14
+        case "4": code = 0x15
+        case "5": code = 0x17
         case "\r": code = 0x24
         case "\x1b": code = 0x35
         case "\x7f": code = 0x33
@@ -177,13 +181,45 @@ when SMOKE {
         assert(msg(bool, board, "setString:forType:", ns(text), NSPasteboardTypeString))
     }
 
+    check_filters :: proc() {
+        children := obj(filters, "accessibilityChildren")
+        if msg(int, children, "count") == 1 {
+            children = obj(obj(children, "firstObject"), "accessibilityChildren")
+        }
+        assert(msg(int, children, "count") == 5)
+        keys := "12345"
+        for name, i in ([]string{"All", "Text", "URL", "Images", "Pinned"}) {
+            assert(obj(filters, "imageForSegment:", i) != nil)
+            assert(str(obj(filters, "labelForSegment:", i)) == "")
+            assert(str(obj(filters, "toolTipForSegment:", i)) == name)
+            child := obj(children, "objectAtIndex:", i)
+            assert(str(obj(child, "accessibilityLabel")) == name)
+            assert(press(keys[i:i+1], smoke_cmd))
+            assert(msg(int, filters, "selectedSegment") == i)
+            assert(len(rows) == (i < 2 ? 1 : 0))
+        }
+        send(filters, "setSelectedSegment:", int(0))
+        assert(msg(bool, filters, "sendAction:to:", obj(filters, "action"), obj(filters, "target")))
+        assert(msg(int, filters, "selectedSegment") == 0 && len(rows) == 1)
+    }
+
+    first_row_has_pin :: proc() -> bool {
+        cell := obj(table, "viewAtColumn:row:makeIfNecessary:", int(0), int(0), true)
+        children := obj(cell, "accessibilityChildren")
+        for i in 0..<msg(int, children, "count") {
+            child := obj(children, "objectAtIndex:", i)
+            if str(obj(child, "accessibilityLabel")) == "Pinned" { return true }
+        }
+        return false
+    }
+
     smoke_panel :: proc() {
         assert(obj(obj(status, "button"), "window") != nil && open_key != nil)
         set_text("日本語ABC")
         poll()
         show()
         assert(str(obj(search, "placeholderString")) == "Search clipboard...")
-        assert(str(obj(filters, "labelForSegment:", int(4))) == "Pinned")
+        check_filters()
         assert(str(obj(pause_item, "title")) == "Pause recording")
         assert(hidden(footer) && msg(Rect, scroll, "frame").y == 8)
         assert(!editing())
@@ -199,7 +235,9 @@ when SMOKE {
         assert(visible(panel) && !editing() && len(rows) == 1 && query() == "語ab")
         selected: View
         assert(press("p") && get_view(0, &selected) && selected.pinned)
+        assert(first_row_has_pin())
         assert(press("p") && get_view(0, &selected) && !selected.pinned)
+        assert(!first_row_has_pin())
         simulate_access = true
         before := board_change()
         assert(press("\r", smoke_cmd))
