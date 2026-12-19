@@ -45,6 +45,7 @@ if [[ $mode == smoke ]]; then
     plutil -replace CFBundleIdentifier -string local.naon.minicap.smoke "$plist"
 fi
 cp LICENSE "$bundle/Contents/Resources/LICENSE"
+cp app/Resources/MiniCap.icns "$bundle/Contents/Resources/"
 cp app/Resources/MiniCapTemplate{,@2x}.png "$bundle/Contents/Resources/"
 "$ODIN" build app/controller -minimum-os-version:14.0 "${flags[@]}" -out:"$exe"
 codesign --force --sign "${MINICAP_SIGN_IDENTITY:--}" "$bundle"
