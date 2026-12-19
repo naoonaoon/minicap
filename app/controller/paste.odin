@@ -45,7 +45,8 @@ deliver :: proc "c" (_: rawptr) {
     context = runtime.default_context()
     busy = false
     pid := c.msg(i32, front_app(), "processIdentifier")
-    if !m.can_deliver(delivery, pid, c.msg(int, board, "changeCount"), generation) {
+    if c.msg(bool, options.window, "isKeyWindow") ||
+       !m.can_deliver(delivery, pid, c.msg(int, board, "changeCount"), generation) {
         if delivery.queued && delivery.generation == generation && !can_paste() { cancel_queue() }
         return
     }

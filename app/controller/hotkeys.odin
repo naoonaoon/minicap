@@ -33,12 +33,13 @@ hotkey :: proc "c" (handler, event, data: c.Obj) -> i32 {
     case 1: if down { show() }
     case 2:
         // Repeated presses produce only one paste, on the matching release.
+        ready := !busy && !c.msg(bool, options.window, "isKeyWindow")
         if down {
-            held = !busy && !c.msg(bool, options.window, "isKeyWindow")
+            held = ready
         } else if held {
             held = false
             first: View
-            if !busy && next_view(&first) > 0 { put(c.ns(first.value), first.kind, .Queued) }
+            if ready && next_view(&first) > 0 { put(c.ns(first.value), first.kind, .Queued) }
         }
     case 3: if down { cancel_queue() }
     }
