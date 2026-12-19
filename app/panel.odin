@@ -9,7 +9,7 @@ foreign appkit_ui {
     NSBackgroundColorAttributeName: Obj
 }
 
-panel, search, table, footer, hud, hint, preview, preview_text, separators, scroll, filters: Obj
+panel, history_controls, search, table, footer, hud, hint, preview, preview_text, separators, scroll, filters: Obj
 search_selection: Range
 
 NONACTIVATING_PANEL :: 1 << 7
@@ -19,6 +19,18 @@ NOT_FOUND :: max(int)
 // Containers own the controls after addSubview: or setDocumentView:.
 make_view :: proc(name: cstring, frame: Rect) -> Obj {
     return auto_release(obj(obj(cls(name), "alloc"), "initWithFrame:", frame))
+}
+
+make_surface :: proc(frame: Rect, radius: f64) -> (outer, content: Obj) {
+    if cls("NSGlassEffectView") == nil {
+        view := make_view("NSView", frame)
+        return view, view
+    }
+    glass := make_view("NSGlassEffectView", frame)
+    send(glass, "setCornerRadius:", radius)
+    content = make_view("NSView", msg(Rect, glass, "bounds"))
+    send(glass, "setContentView:", content)
+    return glass, content
 }
 
 add_label :: proc(parent: Obj, text: string, frame: Rect) -> Obj {
@@ -48,13 +60,16 @@ build_panel :: proc() {
     send(panel, "setCollectionBehavior:", int(2 | FULL_SCREEN_AUXILIARY))
     send(panel, "setDelegate:", controller)
     content := obj(panel, "contentView")
-    search = make_view("NSSearchField", {14,360,522,32})
+    controls: Obj
+    history_controls, controls = make_surface({8,320,534,80}, 18)
+    send(content, "addSubview:", history_controls)
+    search = make_view("NSSearchField", {6,40,522,32})
     send(search, "setControlSize:", int(3))
     send(search, "setPlaceholderString:", ns("Search clipboard..."))
     send(search, "setDelegate:", controller)
-    send(content, "addSubview:", search)
-    filters = segments(content, array(ns("All"), ns("Text"), ns("URL"), ns("Images"), ns("Pinned")),
-                       "refresh", {14,326,522,26})
+    send(controls, "addSubview:", search)
+    filters = segments(controls, array(ns("All"), ns("Text"), ns("URL"), ns("Images"), ns("Pinned")),
+                       "refresh", {6,6,522,26})
     scroll = make_view("NSScrollView", {8,8,534,310})
     send(scroll, "setHasVerticalScroller:", true)
     send(scroll, "setDrawsBackground:", false)
@@ -89,7 +104,7 @@ build_panel :: proc() {
     send(preview, "setDocumentView:", preview_text)
     send(content, "addSubview:", preview)
     separators = segments(content, array(ns("1 Newline"), ns("2 Comma"), ns("3 Space"), ns("4 Tab"), ns("5 None")),
-                          "updateMerge", msg(Rect, search, "frame"))
+                          "updateMerge", {14,360,522,32})
     preview_mode(false)
 }
 
@@ -297,7 +312,7 @@ handle :: proc(event: Obj) -> bool {
 preview_mode :: proc(on: bool) {
     send(preview, "setHidden:", !on)
     send(separators, "setHidden:", !on)
-    for view in ([]Obj{scroll, search, filters}) { send(view, "setHidden:", on) }
+    for view in ([]Obj{scroll, history_controls}) { send(view, "setHidden:", on) }
     if !on { send(preview_text, "setString:", ns("")) }
     msg(bool, panel, "makeFirstResponder:", on ? preview_text : table)
 }
@@ -327,7 +342,15 @@ show_next :: proc() {
         send(hud, "setHidesOnDeactivate:", false)
         send(hud, "setIgnoresMouseEvents:", true)
         send(hud, "setCollectionBehavior:", int(1 | FULL_SCREEN_AUXILIARY))
-        hint = add_label(obj(hud, "contentView"), "", {10,12,420,20})
+        surface, content := make_surface({0,0,440,46}, 23)
+        label_frame := Rect{10,12,420,20}
+        if surface != content {
+            label_frame = {16,13,408,20}
+            send(hud, "setOpaque:", false)
+            send(hud, "setBackgroundColor:", obj(cls("NSColor"), "clearColor"))
+        }
+        send(hud, "setContentView:", surface)
+        hint = add_label(content, "", label_frame)
         send(hint, "setLineBreakMode:", int(4))
     }
     screen := msg(Rect, obj(cls("NSScreen"), "mainScreen"), "visibleFrame")
