@@ -1,5 +1,7 @@
 # Contribute to MiniCap
 
+[日本語](CONTRIBUTING.ja.md)
+
 Use fictional clipboard items such as `alpha` and `mina@example.com` in reports, examples, tests, and screenshots. Never upload your clipboard history. Redact private details in screenshots before you attach them.
 
 ## Report a bug or propose a change

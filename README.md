@@ -104,6 +104,8 @@ Right-click the menu bar icon and choose **Quit MiniCap**. Run `brew uninstall n
 
 ## Contributing
 
+[日本語版のコントリビューターガイド](CONTRIBUTING.ja.md)
+
 See the [contributor guide](CONTRIBUTING.md) to report a bug, propose a change, or test and submit a pull request.
 
 ## License
