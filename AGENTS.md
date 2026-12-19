@@ -38,7 +38,7 @@ For changes to the app or macOS bindings, run the GUI checks in `app/controller/
 make smoke
 ```
 
-CI runs `make release`, which includes `make test`, then `make smoke` on pull requests and pushes to main. The manual Release workflow repeats both checks before it creates a tag. The smoke app uses temporary storage and a private pasteboard. It simulates permission checks, loss of focus and key delivery. Never log clipboard contents.
+CI runs `make release`, which includes `make test`, then `make smoke` on pull requests and pushes to main. The manual Release workflow repeats both checks before it creates a tag. The smoke app uses temporary storage and a private pasteboard. It simulates permission checks, loss of focus and key delivery. Never log clipboard contents. Use standard placeholders such as `John Doe` and `john@example.com` for names and email addresses in examples, screenshots and demos.
 
 Run `make smoke SMOKE_BATCHES=100` for a longer storage test. Each batch queues an image save and thumbnail, deletes the image from history, then records 16 copies while the writer is suspended. After both queues drain, the test checks the restored order, file removal and release of the thumbnail view.
 

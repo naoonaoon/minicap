@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Issues are public.** Use fictional examples such as `mina@example.com`. Never share your clipboard history. Redact private details in screenshots before uploading them.
+        **Issues are public.** Use fictional examples such as `john@example.com`. Never share your clipboard history. Redact private details in screenshots before uploading them.
 
         [Search open and closed issues](https://github.com/naoonaoon/minicap/issues?q=is%3Aissue) for the same behavior. If you find a match, add any new details there.
   - type: input

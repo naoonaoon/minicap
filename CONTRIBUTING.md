@@ -9,7 +9,7 @@
 </p>
 
 > [!IMPORTANT]
-> Use fictional data such as `alpha` or `mina@example.com` in reports, examples, and tests. Never upload your clipboard history. Redact private details in screenshots before sharing them.
+> Use fictional data such as `alpha` or `john@example.com` in reports, examples, and tests. Never upload your clipboard history. Redact private details in screenshots before sharing them.
 
 ## Report a bug or propose a change
 
