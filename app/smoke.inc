@@ -196,6 +196,25 @@
     assert(!panel.visible && !delivery.busy && delivery.sentKeys==4);
     puts("Cmd+V/Esc registration, permission denial, repeat, finish, cancel OK (simulated delivery)");
     [self show];
+    [self select:1];
+    delivery.simulateAccess = YES;
+    NSUInteger keysBefore = delivery.sentKeys;
+    assert([table.target respondsToSelector:table.doubleAction]);
+    assert([table sendAction:table.doubleAction to:table.target]);
+    assert(!panel.visible && delivery.busy);
+    assert([[board stringForType:NSPasteboardTypeString] isEqual:@"日本語ABC"]);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,150*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+        assert(!self->delivery.busy && self->delivery.sentKeys==keysBefore+2);
+        puts("Double-click pastes the selected row once OK");
+        [self checkStorage];
+    });
+}
+
+- (void)checkStorage {
+    NSPasteboard *board = clipboard.board;
+    View first;
+    delivery.simulateAccess = NO;
+    [self show];
     assert(![self pressKey:kVK_Delete text:@"\177" flags:NSEventModifierFlagCommand]);
     assert(![self pressKey:kVK_ANSI_P text:@"p" flags:NSEventModifierFlagCommand]);
     assert([self pressKey:kVK_ANSI_D text:@"d" flags:0]);
@@ -267,7 +286,7 @@
     [self poll:nil];
     [self show];
     [self select:1];
-    [self copySelection];
+    [self pressEnter:0];
     BOOL pendingOK = [[board dataForType:NSPasteboardTypeTIFF] isEqual:tiff];
     [panel orderOut:nil];
     dispatch_resume(store.writer);
@@ -297,7 +316,7 @@
         && [saved containsString:imagePath.lastPathComponent];
     [self show];
     [self select:1];
-    [self copySelection];
+    [self pressEnter:0];
     assert([[board dataForType:NSPasteboardTypePNG] isEqual:png]);
     printf("skip boundary=%d pending image=%d failed image excluded=%d\n",skipOK,pendingOK,failureOK);
     fflush(stdout);
