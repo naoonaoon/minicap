@@ -22,6 +22,12 @@ when SMOKE {
             assert(c.msg(bool, c.obj(hud, "contentView"), "isKindOfClass:", glass) && !c.msg(bool, hud, "isOpaque"))
         }
         check_hud("2 left", "B")
+        show()
+        assert(press("?", smoke_shift) && visible(guide))
+        send_hotkey(3, true)
+        send_hotkey(3, false)
+        assert(next_view(&first) == 2 && guide == nil && visible(panel))
+        check_keys(false)
         check_hud_variants()
         check_settings()
         fmt.println("Permission message takes priority over selection hints OK")
