@@ -168,7 +168,10 @@ deliver :: proc "c" (_: rawptr) {
     context = runtime.default_context()
     busy = false
     pid := msg(i32, front_app(), "processIdentifier")
-    if !m.can_deliver(delivery, pid, msg(int, board, "changeCount"), generation) { return }
+    if !m.can_deliver(delivery, pid, msg(int, board, "changeCount"), generation) {
+        if delivery.queued && delivery.generation == generation && !can_paste() { cancel_queue() }
+        return
+    }
     if !can_paste() {
         paste_denied(delivery.queued)
         return
