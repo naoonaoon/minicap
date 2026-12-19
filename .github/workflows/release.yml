@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  checks: read
 
 jobs:
   release:
@@ -41,7 +42,7 @@ jobs:
           sha=$(git rev-parse HEAD)
           echo "RELEASE_SHA=$sha" >> "$GITHUB_ENV"
           printf 'MiniCap v%s\n\nBase `%s`\n\nRelease commit `%s`\n' "$version" "$GITHUB_SHA" "$sha" >> "$GITHUB_STEP_SUMMARY"
-      - name: Merge the version PR after verification
+      - name: Open the version PR
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
@@ -65,16 +66,30 @@ jobs:
           pr=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
             --title "Release $tag" --body "Update the bundle version and download links. Build verifies the release and GUI.")
           echo "$pr" >> "$GITHUB_STEP_SUMMARY"
+          echo "PR_NUMBER=${pr##*/}" >> "$GITHUB_ENV"
+      - name: Wait for verification on the release commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          runs="repos/$GITHUB_REPOSITORY/commits/$RELEASE_SHA/check-runs?check_name=verification"
           for attempt in {1..90}; do
-            state=$(gh pr view "$pr" --repo "$GITHUB_REPOSITORY" --json mergeStateStatus --jq .mergeStateStatus)
-            [[ "$state" == CLEAN ]] && break
-            [[ "$state" != BEHIND && "$state" != DIRTY ]] || exit 1
+            result=$(gh api "$runs" --jq '.check_runs | map(select(.app.slug == "github-actions")) | first | .conclusion // "pending"')
+            [[ "$result" == success ]] && exit 0
+            [[ "$result" == pending ]] || exit 1
             sleep 10
           done
-          [[ "$state" == CLEAN ]]
+          exit 1
+      - name: Merge the verified version PR
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
           [[ $(gh api "$repo/git/ref/heads/main" --jq .object.sha) == "$GITHUB_SHA" ]]
-          gh pr merge "$pr" --repo "$GITHUB_REPOSITORY" --squash --match-head-commit "$RELEASE_SHA"
-          merged=$(gh pr view "$pr" --repo "$GITHUB_REPOSITORY" --json mergeCommit --jq .mergeCommit.oid)
+          merged=$(gh api --method PUT "$repo/pulls/$PR_NUMBER/merge" \
+            -f merge_method=squash -f sha="$RELEASE_SHA" --jq 'select(.merged) | .sha')
+          [[ -n "$merged" ]]
           git fetch origin main
           [[ $(git rev-parse FETCH_HEAD) == "$merged" ]]
           [[ $(git rev-parse "$merged^") == "$GITHUB_SHA" ]]
