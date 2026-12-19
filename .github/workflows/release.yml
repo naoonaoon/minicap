@@ -30,7 +30,7 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Prepare the release commit
+      - name: Prepare the version PR
         env:
           REQUESTED_VERSION: ${{ inputs.version }}
         run: |
@@ -40,8 +40,8 @@ jobs:
             commit -m "Release v$version" -- app/Info.plist README.md README.ja.md
           echo "VERSION=$version" >> "$GITHUB_ENV"
           sha=$(git rev-parse HEAD)
-          echo "RELEASE_SHA=$sha" >> "$GITHUB_ENV"
-          printf 'MiniCap v%s\n\nBase `%s`\n\nRelease commit `%s`\n' "$version" "$GITHUB_SHA" "$sha" >> "$GITHUB_STEP_SUMMARY"
+          echo "PR_HEAD_SHA=$sha" >> "$GITHUB_ENV"
+          printf 'MiniCap v%s\n\nBase `%s`\n\nVersion PR head `%s`\n' "$version" "$GITHUB_SHA" "$sha" >> "$GITHUB_STEP_SUMMARY"
       - name: Open the version PR
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
@@ -62,17 +62,17 @@ jobs:
           fi
           branch="release/$tag-$GITHUB_RUN_ID"
           git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
-            push origin "$RELEASE_SHA:refs/heads/$branch"
+            push origin "$PR_HEAD_SHA:refs/heads/$branch"
           pr=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
             --title "Release $tag" --body "Update the bundle version and download links. Build verifies the release and GUI.")
           echo "$pr" >> "$GITHUB_STEP_SUMMARY"
           echo "PR_NUMBER=${pr##*/}" >> "$GITHUB_ENV"
-      - name: Wait for verification on the release commit
+      - name: Wait for verification on the version PR head
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          runs="repos/$GITHUB_REPOSITORY/commits/$RELEASE_SHA/check-runs?check_name=verification"
+          runs="repos/$GITHUB_REPOSITORY/commits/$PR_HEAD_SHA/check-runs?check_name=verification"
           for attempt in {1..90}; do
             result=$(gh api "$runs" --jq '.check_runs | map(select(.app.slug == "github-actions")) | first | .conclusion // "pending"')
             [[ "$result" == success ]] && exit 0
@@ -88,14 +88,14 @@ jobs:
           repo="repos/$GITHUB_REPOSITORY"
           [[ $(gh api "$repo/git/ref/heads/main" --jq .object.sha) == "$GITHUB_SHA" ]]
           merged=$(gh api --method PUT "$repo/pulls/$PR_NUMBER/merge" \
-            -f merge_method=squash -f sha="$RELEASE_SHA" --jq 'select(.merged) | .sha')
+            -f merge_method=squash -f sha="$PR_HEAD_SHA" --jq 'select(.merged) | .sha')
           [[ -n "$merged" ]]
+          echo "Merged commit \`$merged\`" >> "$GITHUB_STEP_SUMMARY"
           git fetch origin main
           [[ $(git rev-parse FETCH_HEAD) == "$merged" ]]
           [[ $(git rev-parse "$merged^") == "$GITHUB_SHA" ]]
-          [[ $(git rev-parse "$merged^{tree}") == $(git rev-parse "$RELEASE_SHA^{tree}") ]]
+          [[ $(git rev-parse "$merged^{tree}") == $(git rev-parse "$PR_HEAD_SHA^{tree}") ]]
           git checkout --detach "$merged"
-          echo "Merged commit \`$merged\`" >> "$GITHUB_STEP_SUMMARY"
       - run: make release
       - name: Run AppKit regression tests
         run: make smoke

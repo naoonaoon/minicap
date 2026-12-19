@@ -13,7 +13,7 @@
 1. Check that `main` contains the changes you want to ship and that **Build** passed. For custom notes, merge `.github/releases/vX.Y.Z.md` first. Otherwise GitHub generates the notes.
 2. As @naoonaoon, open [Actions → Release](https://github.com/naoonaoon/minicap/actions/workflows/release.yml) and click **Run workflow**. Select `main` and enter a new version, such as `0.3.0` or `v0.3.0`. It must be higher than `CFBundleShortVersionString` on `main`. Leave the version and README edits to Actions.
 3. Open the new run. Verify the starting commit and workflow, then approve the `release` deployment under **Review deployments**. Approval authorizes the version commit, publication, and the configured Homebrew tap update.
-4. In the run summary, check the version and release commit. Follow **Published release** to verify the assets. Versions below 1.0.0 are pre-releases. Check the same summary for the Homebrew commit or a skipped update.
+4. In the run summary, check the version and **Merged commit**. Follow **Published release** to verify the assets. Versions below 1.0.0 are pre-releases. Check the same summary for the Homebrew commit or a skipped update.
 
 Actions creates a local commit that updates `app/Info.plist`, `README.md`, and `README.ja.md`. It opens a version PR, waits for the required checks and squash merges only the expected head. It checks the merged tree and parent, then runs `make release` and `make smoke` on the merged commit.
 
@@ -21,14 +21,14 @@ The workflow tags the verified commit only if it is still the tip of `main`, the
 
 ## Recover from a failed release
 
-Wait for the run to finish. Record the requested version and the release commit SHA from the summary if available. Check whether the version PR merged. Close any abandoned version PR before retrying. As @naoonaoon, check the remote tag and any draft or published release from the repository root. Replace `vX.Y.Z` in both commands.
+Wait for the run to finish. Record the requested version and the **Merged commit** SHA from the run summary. If the summary is incomplete, use the squash commit on `main` shown in the merged version PR. **Version PR head** identifies the pre-merge revision. Close any abandoned version PR before retrying. As @naoonaoon, check the remote tag and any draft or published release from the repository root. Replace `vX.Y.Z` in both commands.
 
 ```sh
 git ls-remote origin refs/tags/vX.Y.Z
 gh api --paginate repos/naoonaoon/minicap/releases --jq '.[] | select(.tag_name == "vX.Y.Z") | {draft,assets: [.assets[].name]}'
 ```
 
-If either command fails, a public release has no tag, or the tag SHA differs from the release commit, stop and investigate. **Re-run jobs** cannot publish. Never delete, move, or replace a tag, release, or asset to retry.
+If either command fails, a public release has no tag, or an existing tag cannot be matched to **Merged commit**, stop and investigate. **Re-run jobs** cannot publish. Never delete, move, or replace a tag, release, or asset to retry.
 
 - **Both commands return no output.** Fix the failure. If the version PR merged, choose a higher patch version. Otherwise retry the same version if it is still higher than the version on `main`.
 - **The tag exists without a release, or the release is a draft.** Leave the tag and any partial uploads in place. Keep the draft unpublished. Follow the patch release steps below.
