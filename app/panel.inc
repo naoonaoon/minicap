@@ -224,7 +224,7 @@
             break;
         case kVK_Return:
             if (mc_selected()) [self beginQueue];
-            else [self copySelection];
+            else [self putSelection:CopyOnly];
             break;
         default: return NO;
     }

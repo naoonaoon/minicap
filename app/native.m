@@ -154,10 +154,13 @@ static OSStatus hotkey(EventHandlerCallRef handler, EventRef event, void *data) 
     if (![delivery consumeKeyDown:down] || !mc_next(&item)) return;
     [self put:stringOf(item.value) kind:item.kind mode:PasteQueued];
 }
-- (void)copySelection {
+- (void)paste {
+    [self putSelection:PasteOnce];
+}
+- (void)putSelection:(DeliveryMode)mode {
     View item;
     if (!mc_get(table.selectedRow,&item)) return;
-    [self put:stringOf(item.value) kind:item.kind mode:CopyOnly];
+    [self put:stringOf(item.value) kind:item.kind mode:mode];
 }
 - (void)put:(NSString *)text kind:(int)kind mode:(DeliveryMode)mode {
     if (delivery.busy) { NSBeep(); return; }
