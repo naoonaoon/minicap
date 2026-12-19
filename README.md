@@ -111,7 +111,9 @@ The second half of the demo uses the same history and requires Accessibility acc
 
 ## Keyboard shortcuts
 
-Press `?` in history or click the `?` button beside the search field to see shortcuts. Hover over a row and click the checkbox to select it. The footer shows available actions as you select items.
+Press `?` in history or click the `?` button beside the search field to see shortcuts. Click a tab or use the left and right arrow keys to switch between History, Search, Merge and Queue. Press `Esc` to return.
+
+Hover over a row and click the checkbox to select it. The footer shows available actions as you select items.
 
 | Action | History | Search |
 | --- | --- | --- |
