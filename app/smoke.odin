@@ -198,9 +198,18 @@ when SMOKE {
             assert(msg(int, filters, "selectedSegment") == i)
             assert(len(rows) == (i < 2 ? 1 : 0))
         }
-        send(filters, "setSelectedSegment:", int(0))
-        assert(msg(bool, filters, "sendAction:to:", obj(filters, "action"), obj(filters, "target")))
-        assert(msg(int, filters, "selectedSegment") == 0 && len(rows) == 1)
+        for i in ([]int{1, 2, 3, 4, 0}) {
+            child := obj(children, "objectAtIndex:", i)
+            msg(bool, child, "accessibilityPerformPress")
+            assert(msg(int, filters, "selectedSegment") == i)
+            assert(msg(int, table, "numberOfRows") == (i < 2 ? 1 : 0))
+            if i < 2 {
+                cell := obj(table, "viewAtColumn:row:makeIfNecessary:", int(0), int(0), true)
+                assert(str(obj(obj(cell, "textField"), "stringValue")) == "日本語ABC")
+            } else {
+                assert(!hidden(footer) && str(obj(footer, "stringValue")) == "No matching items")
+            }
+        }
     }
 
     first_row_has_pin :: proc() -> bool {
