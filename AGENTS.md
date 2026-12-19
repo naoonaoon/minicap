@@ -5,31 +5,33 @@
 MiniCap is a local clipboard manager for Apple Silicon Macs running macOS 14 or later.
 
 - `model/` contains Odin code for history, search, selection, paste queues, merging, and persistence. Keep these operations independent of AppKit.
-- `app/main.odin` exports the C interface declared in `app/model.h`. Update both together when changing a signature.
-- `app/native.m` connects the main-thread controller to the workflows below. `app/panel.inc` presents history and the queue. `app/menu.inc` defines menu actions and settings.
-- `app/clipboard.inc` tracks pasteboard changes, applies privacy exclusions, and records accepted clips in Odin. It marks MiniCap’s own writes as seen.
-- `app/store.inc` owns pending image bytes. Each save sends a history snapshot and the image names retained by history and the queue to the serial writer. A failed image stays available for pasting and retry.
-- Odin copies selected clips into the queue. `app/delivery.inc` owns the temporary hotkeys and delayed Cmd+V events. The controller advances the queue after delivery.
+- `app/main.odin` starts AppKit and registers the application and panel classes. `app/cocoa.odin` calls the system Objective-C runtime with fixed arm64 signatures. Match argument and return types to the macOS SDK.
+- `app/history.odin` maps table rows to model entries. Views borrow strings until the next model mutation. `app/panel.odin` presents history and the queue. `app/menu.odin` defines menu actions and settings.
+- `app/clipboard.odin` tracks pasteboard changes, applies privacy exclusions, and records accepted clips in Odin. It marks MiniCap’s own writes as seen.
+- `app/store.odin` owns pending image bytes. Each save sends a history snapshot and the image names retained by history and the queue to the serial writer. A failed image stays available for pasting and retry.
+- Odin copies selected clips into the queue. `app/delivery.odin` owns the temporary hotkeys and delayed Cmd+V events. It advances the queue after delivery.
 - `app/Info.plist` defines bundle metadata. Generated binaries and bundles belong in `build/`.
+
+All app and test source is Odin. AppKit provides native text composition, panels, menus and the pasteboard through the macOS Objective-C runtime. Carbon registers global shortcuts. Accessibility and Core Graphics authorize and deliver key events to the original process. ImageIO decodes thumbnails. Dispatch runs the serial writer and returns UI updates to the main queue.
 
 ## Build and Run
 
 Install Xcode Command Line Tools. The build verifies and caches the pinned Odin compiler under `build/toolchain/`. Run commands from the repository root.
 
-- `./build.sh` compiles the native bridge and Odin app, then signs and verifies the bundle.
+- `./build.sh` compiles the Odin app, then signs and verifies the bundle.
 - `open build/MiniCap.app` launches the menu bar app. Press Cmd+Shift+V to open history.
 
 Use `make debug` for a debug bundle. The default signature is ad hoc. Set `MINICAP_SIGN_IDENTITY` to a consistent signing identity to reduce permission issues across rebuilds.
 
 ## Coding Style
 
-Use four spaces for indentation. Follow Odin’s existing `snake_case` procedures and capitalized types. Prefix exported C functions with `mc_`. Use lowerCamelCase for Objective-C selectors. Keep UI state on the main thread and pass owned snapshots to the serial writer.
+Use four spaces for indentation. Follow Odin’s existing `snake_case` procedures and capitalized types. Use lowerCamelCase for AppKit selectors. Initialize the Odin context in callbacks from macOS before calling Odin procedures. Keep UI state on the main thread and pass owned snapshots to the serial writer.
 
 ## Testing
 
 Run Odin’s `core:testing` suite with `make test`. Add behavior-focused `@(test)` procedures to `model/*_test.odin`, following names such as `snapshot_roundtrip`.
 
-For changes to AppKit or the bridge, run the GUI checks in `app/smoke.inc`.
+For changes to the app or macOS bindings, run the GUI checks in `app/smoke.odin`.
 
 ```sh
 make smoke

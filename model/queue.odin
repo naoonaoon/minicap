@@ -63,3 +63,17 @@ merge :: proc(h: ^History, separator: string) -> (string, bool) {
     result := strings.join(parts,separator)
     return result,true
 }
+
+// Cmd+V is delayed so the panel can close. Discard a pending paste if
+// the destination, clipboard or originating queue changed in the meantime.
+Pending_Paste :: struct {
+    pid: i32,
+    change: int,
+    generation: uint,
+    queued: bool,
+}
+
+can_deliver :: proc(p: Pending_Paste, pid: i32, change: int, generation: uint) -> bool {
+    return pid != 0 && p.pid == pid && p.change == change &&
+           (!p.queued || p.generation == generation)
+}
