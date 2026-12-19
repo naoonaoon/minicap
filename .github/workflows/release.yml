@@ -72,3 +72,32 @@ jobs:
             "build/dist/MiniCap-$tag-macos-arm64.zip" "build/dist/MiniCap-$tag-source.tar.gz" \
             build/dist/minicap.rb build/dist/checksums.txt)
           printf '[Published release](%s)\n' "$url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Download the published assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --dir build/tap-update
+      - name: Verify checksums and test a fresh Homebrew install
+        run: |
+          set -euo pipefail
+          ./packaging/verify-tap.sh build/tap-update
+          echo "TAP_DIR=$(brew --repository naoonaoon/tap)" >> "$GITHUB_ENV"
+      - name: Update the Homebrew tap
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd "$TAP_DIR"
+          if git diff --quiet HEAD -- Formula/minicap.rb; then
+            echo "Homebrew already has v$VERSION." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::warning::Set HOMEBREW_TAP_TOKEN in the release environment to enable tap updates."
+            echo "Homebrew update skipped. Follow the manual steps in docs/release.md." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Update minicap to $VERSION" -- Formula/minicap.rb
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            push https://github.com/naoonaoon/homebrew-tap.git HEAD:refs/heads/main
+          echo "[Homebrew v$VERSION](https://github.com/naoonaoon/homebrew-tap/commit/$(git rev-parse HEAD))" >> "$GITHUB_STEP_SUMMARY"
