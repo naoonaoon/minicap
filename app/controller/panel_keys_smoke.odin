@@ -11,7 +11,9 @@ when SMOKE {
     key_event :: proc(text: string, flags: int = 0) -> c.Obj {
         code: u16
         switch text {
-        case "/": code = 0x2c
+        case "/", "?": code = 0x2c
+        case "←": code = 0x7b
+        case "→": code = 0x7c
         case "j": code = 0x26
         case "k": code = 0x28
         case "p": code = 0x23

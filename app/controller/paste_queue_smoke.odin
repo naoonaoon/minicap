@@ -22,16 +22,17 @@ when SMOKE {
             assert(c.msg(bool, c.obj(hud, "contentView"), "isKindOfClass:", glass) && !c.msg(bool, hud, "isOpaque"))
         }
         check_hud("2 left", "B")
+        show()
+        assert(press("?", smoke_shift) && visible(guide))
+        send_hotkey(3, true)
+        send_hotkey(3, false)
+        assert(next_view(&first) == 2 && guide == nil && visible(panel))
+        c.send(panel, "orderOut:", c.Obj(nil))
+        check_keys(false)
         check_hud_variants()
         check_settings()
-        fmt.println("Queue permission message OK")
-        // Keep the intervening copy out of the next history test.
-        set_paused(true)
-        send_hotkey(2, true)
-        send_hotkey(2, false)
-        assert(busy && board_text() == "B")
-        set_text("intervening copy")
-        c.after(150, check_changed_board)
+        fmt.println("Permission message takes priority over selection hints OK")
+        check_settings_hotkeys()
     }
 
     queue_target: i32

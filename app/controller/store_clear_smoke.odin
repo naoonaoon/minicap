@@ -19,7 +19,7 @@ when SMOKE {
     retry_clear :: proc "c" (_: rawptr) {
         context = runtime.default_context()
         button := c.obj(status, "button")
-        assert(c.str(c.obj(button, "title")) == "!")
+        check_shortcut_retry("!")
         assert(c.msg(bool, c.obj(button, "toolTip"), "containsString:", c.ns("Clear history")))
         fm := c.obj(c.cls("NSFileManager"), "defaultManager")
         assert(c.msg(bool, fm, "removeItemAtPath:error:", storage.store_path(c.ns("history.json.tmp")), c.Obj(nil)))

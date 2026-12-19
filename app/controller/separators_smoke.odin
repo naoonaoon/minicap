@@ -21,7 +21,7 @@ when SMOKE {
 
     check_separators :: proc() {
         assert(!hidden(footer) && c.msg(c.Rect, preview, "frame").y == 38)
-        assert(c.str(c.obj(footer, "stringValue")) == "⌘1–5  Change separator")
+        assert(footer_has("⌘1–5  Change separator") && footer_has("Esc  Back") && footer_has("Paste"))
         assert(!press("2") && !press("2", smoke_cmd | smoke_shift))
         assert(c.str(c.obj(preview_text, "string")) == "B\n日本語ABC")
         children := segment_children(separators)
@@ -48,7 +48,7 @@ when SMOKE {
         assert(c.str(c.obj(tab, "accessibilityLabel")) == "タブ")
         c.msg(bool, tab, "accessibilityPerformPress")
         assert(c.str(c.obj(preview_text, "string")) == "B\t日本語ABC")
-        assert(c.str(c.obj(footer, "stringValue")) == "⌘1〜5  区切り変更")
+        assert(footer_has("⌘1〜5  区切り変更") && footer_has("Esc  戻る") && footer_has("貼り付け"))
         japanese = false
         translate_panel()
     }

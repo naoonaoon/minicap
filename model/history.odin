@@ -37,6 +37,14 @@ rank :: proc(h: ^History, id: int) -> int {
     return 0
 }
 
+can_merge :: proc(h: ^History) -> bool {
+    if len(h.selected) == 0 { return false }
+    for e in h.items {
+        if e.kind == .Image && rank(h,e.id) > 0 { return false }
+    }
+    return true
+}
+
 remove :: proc(h: ^History, index: int) {
     e := h.items[index]
     if r := rank(h,e.id); r > 0 { ordered_remove(&h.selected,r-1) }

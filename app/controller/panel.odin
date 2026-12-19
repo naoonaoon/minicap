@@ -12,7 +12,7 @@ FULL_SCREEN_AUXILIARY :: 1 << 8
 NOT_FOUND :: max(int)
 
 show :: proc() {
-    if c.msg(bool, panel, "isVisible") { c.send(panel, "orderOut:", c.Obj(nil)); return }
+    if c.msg(bool, panel, "isVisible") { close_guide(); c.send(panel, "orderOut:", c.Obj(nil)); return }
     if panel == nil { build_panel() }
     poll()
     clear(&history.selected)
@@ -26,6 +26,7 @@ show :: proc() {
 
 resigned :: proc "c" (self, cmd, note: c.Obj) {
     context = runtime.default_context()
+    close_guide()
     c.send(panel, "orderOut:", c.Obj(nil))
 }
 
@@ -57,10 +58,4 @@ refresh :: proc(row := 0) {
         preview_mode(false)
     }
     show_message(count > 0 ? "" : len(history.items) > 0 ? tr("No matching items", "一致する項目がありません") : tr("Copy something to start your history", "コピーするとここに履歴が表示されます"))
-}
-
-show_message :: proc(message: string) {
-    c.send(footer, "setStringValue:", c.ns(message))
-    c.send(footer, "setHidden:", len(message) == 0)
-    c.send(scroll, "setFrame:", len(message) > 0 ? MESSAGE_FRAME : HISTORY_FRAME)
 }

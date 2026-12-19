@@ -56,7 +56,7 @@ save_settings :: proc() {
     n := validate_settings()
     if n == 0 { return }
     choice := c.msg(int, options.shortcut, "indexOfSelectedItem")
-    if choice != binding {
+    if choice != binding || open_key == nil {
         binding = choice
         c.send(prefs, "setInteger:forKey:", binding, c.ns("binding"))
         register_open()

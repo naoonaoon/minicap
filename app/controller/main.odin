@@ -14,6 +14,8 @@ foreign cocoa {
 
 app, controller, panel_class, status, prefs, key_monitor: c.Obj
 binding: int
+Warning_Cause :: enum { Storage, Shortcut, Handler }
+warnings: bit_set[Warning_Cause]
 
 main :: proc() {
     pool := c.pool_push()
@@ -53,6 +55,11 @@ front_app :: proc() -> c.Obj {
     return c.obj(c.obj(c.cls("NSWorkspace"), "sharedWorkspace"), "frontmostApplication")
 }
 
-failure :: proc() {
-    c.send(c.obj(status, "button"), "setTitle:", c.ns("!"))
+set_warning :: proc(cause: Warning_Cause, active: bool) {
+    if active {
+        warnings += {cause}
+    } else {
+        warnings -= {cause}
+    }
+    c.send(c.obj(status, "button"), "setTitle:", c.ns(warnings == {} ? "" : "!"))
 }

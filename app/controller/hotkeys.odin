@@ -10,13 +10,14 @@ held: bool
 register_open :: proc() {
     if open_key != nil { keys.UnregisterEventHotKey(open_key) }
     open_key = nil
-    if !keys.register_key(binding != 0 ? 0x0b : keys.KEY_V, keys.CMD_KEY|keys.SHIFT_KEY, 1, false, &open_key) { failure() }
+    registered := keys.register_key(binding != 0 ? 0x0b : keys.KEY_V, keys.CMD_KEY|keys.SHIFT_KEY, 1, false, &open_key)
+    set_warning(.Shortcut, !registered)
 }
 
 install_hotkeys :: proc() {
     events := [?]keys.Event_Type{{keys.KEYBOARD,5},{keys.KEYBOARD,6}}
     if keys.InstallEventHandler(keys.GetApplicationEventTarget(), hotkey, len(events), &events[0], nil, nil) != 0 {
-        failure()
+        set_warning(.Handler, true)
         return
     }
     register_open()
@@ -33,14 +34,18 @@ hotkey :: proc "c" (handler, event, data: c.Obj) -> i32 {
     case 1: if down { show() }
     case 2:
         // Repeated presses produce only one paste, on the matching release.
+        ready := !busy && !c.msg(bool, options.window, "isKeyWindow")
         if down {
-            held = !busy && !c.msg(bool, options.window, "isKeyWindow")
+            held = ready
         } else if held {
             held = false
             first: View
-            if !busy && next_view(&first) > 0 { put(c.ns(first.value), first.kind, .Queued) }
+            if ready && next_view(&first) > 0 { put(c.ns(first.value), first.kind, .Queued) }
         }
-    case 3: if down { cancel_queue() }
+    case 3:
+        if down {
+            if guide != nil { close_guide() } else { cancel_queue() }
+        }
     }
     return 0
 }

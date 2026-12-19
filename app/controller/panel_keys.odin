@@ -9,6 +9,15 @@ handle :: proc(event: c.Obj) -> bool {
     if c.msg(bool, editor, "hasMarkedText") { return false }
     mods := c.msg(int, event, "modifierFlags") & (ui.COMMAND_MASK | ui.CONTROL_MASK | ui.OPTION_MASK | ui.SHIFT_MASK)
     key := ui.Panel_Key(c.msg(u16, event, "keyCode"))
+    question := (mods == ui.SHIFT_MASK || mods == 0) && c.str(c.obj(event, "charactersIgnoringModifiers")) == "?"
+    if guide != nil {
+        guide_key(key, mods, question, c.msg(bool, event, "isARepeat"))
+        return true
+    }
+    if editor == nil && question && c.msg(bool, preview, "isHidden") {
+        if !c.msg(bool, event, "isARepeat") { show_guide() }
+        return true
+    }
     if key == .Return && mods & (ui.COMMAND_MASK | ui.CONTROL_MASK) != 0 { return true }
     merging := !c.msg(bool, preview, "isHidden")
     command := mods & ui.COMMAND_MASK != 0
@@ -25,10 +34,12 @@ handle :: proc(event: c.Obj) -> bool {
     row := c.msg(int, table, "selectedRow")
     if mods == 0 && searching && key == .Escape {
         c.msg(bool, panel, "makeFirstResponder:", table)
+        sync_hints()
         return true
     }
     if mods == 0 && !searching && key == .Slash {
         c.msg(bool, panel, "makeFirstResponder:", search)
+        sync_hints()
         return true
     }
     if mods == (searching ? ui.CONTROL_MASK : 0) {
@@ -36,12 +47,7 @@ handle :: proc(event: c.Obj) -> bool {
         case .J: select_row(row+1); return true
         case .K: select_row(row-1); return true
         case .S:
-            if !c.msg(bool, event, "isARepeat") && row >= 0 {
-                toggle(row)
-                c.send(table, "reloadData")
-                select_row(row)
-                show_message("")
-            }
+            if !c.msg(bool, event, "isARepeat") { toggle_row(row) }
             return true
         case .M:
             if len(history.selected) < 2 {
