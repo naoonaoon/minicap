@@ -137,7 +137,9 @@ In the queue, press `Cmd+V` to paste the next item or `Esc` to cancel. In a merg
 
 MiniCap stores **unencrypted history** in `~/Library/Application Support/MiniCap/`. It saves text and source identifiers in `history.json` and images in separate files. The app sends no telemetry and makes no network requests.
 
-Right-click the menu bar icon to **Pause recording**, **Skip next copy**, or **Clear history**. Clearing history includes pins and the queue. The system clipboard retains its contents. In **Settings**, exclude apps by bundle ID or change the default limit of 500 unpinned items.
+Right-click the menu bar icon and choose **Pause** to stop recording or **Resume** to start again. MiniCap still honors app exclusions saved in earlier versions.
+
+Open **Settings…** to choose English or Japanese, change the history shortcut, or adjust the limit of 500 unpinned items. The language changes when you save. **Clear history…** asks for confirmation before removing all history, including pins and the paste queue. The system clipboard keeps its contents.
 
 ## Known limitations
 
@@ -147,7 +149,7 @@ Right-click the menu bar icon to **Pause recording**, **Skip next copy**, or **C
 
 ## Uninstall
 
-Right-click the menu bar icon and choose **Quit MiniCap**. Run `brew uninstall naoonaoon/tap/minicap` for Homebrew installations. For manual installations, move **MiniCap.app** to the Trash. To erase saved history, also move `~/Library/Application Support/MiniCap/` to the Trash.
+Right-click the menu bar icon and choose **Quit**. Run `brew uninstall naoonaoon/tap/minicap` for Homebrew installations. For manual installations, move **MiniCap.app** to the Trash. To erase saved history, also move `~/Library/Application Support/MiniCap/` to the Trash.
 
 ## Contributing
 

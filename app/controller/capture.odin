@@ -5,11 +5,11 @@ import c "../cocoa"
 import "../storage"
 import "../clipboard"
 
-Capture_Result :: enum { Ignored, Skipped, Recorded }
+Capture_Result :: enum { Ignored, Recorded }
 
 board: c.Obj
 change: int
-paused, skip: bool
+paused: bool
 
 set_paused :: proc(value: bool) {
     change = c.msg(int,board,"changeCount")
@@ -20,7 +20,6 @@ capture :: proc() -> Capture_Result {
     current := c.msg(int,board,"changeCount")
     if current == change { return .Ignored }
     change = current
-    if skip { skip = false; return .Skipped }
     if paused { return .Ignored }
     if clipboard.marked_private(board) { return .Ignored }
     front := c.obj(front_app(),"bundleIdentifier")

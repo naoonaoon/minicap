@@ -11,14 +11,6 @@ NONACTIVATING_PANEL :: 1 << 7
 FULL_SCREEN_AUXILIARY :: 1 << 8
 NOT_FOUND :: max(int)
 
-segments :: proc(parent: c.Obj, factory: cstring, items: c.Obj, action: cstring, frame: c.Rect) -> c.Obj {
-    control := c.obj(c.cls("NSSegmentedControl"), factory, items, int(0), controller, c.sel(action))
-    c.send(control, "setFrame:", frame)
-    c.send(control, "setSelectedSegment:", int(0))
-    c.send(parent, "addSubview:", control)
-    return control
-}
-
 show :: proc() {
     if c.msg(bool, panel, "isVisible") { c.send(panel, "orderOut:", c.Obj(nil)); return }
     if panel == nil { build_panel() }
@@ -39,6 +31,7 @@ resigned :: proc "c" (self, cmd, note: c.Obj) {
 
 text_changed :: proc "c" (self, cmd, note: c.Obj) {
     context = runtime.default_context()
+    if c.obj(note, "object") == options.limit { validate_settings(); return }
     refresh()
 }
 
@@ -63,7 +56,7 @@ refresh :: proc(row := 0) {
         if len(history.selected) >= 2 { update_merge(); return }
         preview_mode(false)
     }
-    show_message(count > 0 ? "" : len(history.items) > 0 ? "No matching items" : "Copy something to start your history")
+    show_message(count > 0 ? "" : len(history.items) > 0 ? tr("No matching items", "一致する項目がありません") : tr("Copy something to start your history", "コピーするとここに履歴が表示されます"))
 }
 
 show_message :: proc(message: string) {

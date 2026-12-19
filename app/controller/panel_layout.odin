@@ -16,19 +16,9 @@ build_panel :: proc() {
     content, uses_glass := ui.panel_content(panel, 20)
     search = ui.make_view("NSSearchField", {14,360,522,32})
     c.send(search, "setControlSize:", int(3))
-    c.send(search, "setPlaceholderString:", c.ns("Search clipboard..."))
     c.send(search, "setDelegate:", controller)
     c.send(content, "addSubview:", search)
-    images: [len(ui.FILTER_ITEMS)]c.Obj
-    for item, filter in ui.FILTER_ITEMS {
-        images[int(filter)] = c.obj(c.cls("NSImage"), "imageWithSystemSymbolName:accessibilityDescription:",
-                                  c.ns(item.symbol), c.ns(item.name))
-    }
-    filters = segments(content, "segmentedControlWithImages:trackingMode:target:action:",
-                       c.array(..images[:]), "refresh", {145,326,260,26})
-    for item, filter in ui.FILTER_ITEMS {
-        c.send(filters, "setToolTip:forSegment:", c.ns(item.name), int(filter))
-    }
+    filters = segments(content, len(ui.FILTER_ITEMS), "refresh", {145,326,260,26})
     scroll = ui.make_view("NSScrollView", {8,8,534,310})
     c.send(scroll, "setHasVerticalScroller:", true)
     c.send(scroll, "setDrawsBackground:", false)
@@ -68,8 +58,17 @@ build_panel :: proc() {
     c.send(preview_text, "setVerticallyResizable:", true)
     c.send(preview, "setDocumentView:", preview_text)
     c.send(content, "addSubview:", preview)
-    separators = segments(content, "segmentedControlWithLabels:trackingMode:target:action:",
-                          c.array(c.ns("1 Newline"), c.ns("2 Comma"), c.ns("3 Space"), c.ns("4 Tab"), c.ns("5 None")),
-                          "updateMerge", c.msg(c.Rect, search, "frame"))
+    separators = segments(content, len(separator_labels()), "updateMerge", c.msg(c.Rect, search, "frame"))
+    translate_panel()
     preview_mode(false)
+}
+
+segments :: proc(parent: c.Obj, count: int, action: cstring, frame: c.Rect) -> c.Obj {
+    control := ui.make_view("NSSegmentedControl", frame)
+    c.send(control, "setSegmentCount:", count)
+    c.send(control, "setSelectedSegment:", int(0))
+    c.send(control, "setTarget:", controller)
+    c.send(control, "setAction:", c.sel(action))
+    c.send(parent, "addSubview:", control)
+    return control
 }

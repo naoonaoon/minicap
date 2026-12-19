@@ -30,7 +30,7 @@ update_merge :: proc() {
     text, ok := m.merge(&history, choices[c.msg(int, separators, "selectedSegment")])
     if !ok {
         if !c.msg(bool, preview, "isHidden") { preview_mode(false) }
-        show_message("Only text and URLs can be merged.")
+        show_message(tr("Only text and URLs can be merged.", "結合できるのはテキストとURLだけです。"))
         return
     }
     defer delete(text)

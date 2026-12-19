@@ -30,10 +30,10 @@ add_label :: proc(parent: c.Obj, text: string, frame: c.Rect) -> c.Obj {
     return label
 }
 
-FILTER_ITEMS :: [m.Filter]struct { name, symbol: string }{
-    .All    = {"All", "square.grid.2x2"},
-    .Text   = {"Text", "text.alignleft"},
-    .URL    = {"URL", "link"},
-    .Image  = {"Images", "photo"},
-    .Pinned = {"Pinned", "pin.fill"},
+FILTER_ITEMS :: [m.Filter]struct { name, ja, symbol: string }{
+    .All    = {"All", "すべて", "square.grid.2x2"},
+    .Text   = {"Text", "テキスト", "text.alignleft"},
+    .URL    = {"URL", "URL", "link"},
+    .Image  = {"Images", "画像", "photo"},
+    .Pinned = {"Pinned", "ピン留め", "pin.fill"},
 }

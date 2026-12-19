@@ -22,7 +22,7 @@ when SMOKE {
         }
         assert(c.str(c.obj(search, "placeholderString")) == "Search clipboard...")
         check_filters()
-        assert(c.str(c.obj(pause_item, "title")) == "Pause recording")
+        check_menu()
         assert(hidden(footer) && c.msg(c.Rect, scroll, "frame").y == 8)
         assert(!editing())
         c.send(app, "sendEvent:", key_event("/"))

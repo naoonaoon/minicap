@@ -52,7 +52,7 @@ finish_write :: proc "c" (data: c.Obj) {
     context = runtime.default_context()
     job := cast(^storage.Write_Job)data
     button := c.obj(status,"button")
-    warning :: "Some history may remain on disk. Try Clear history again."
+    warning := clear_warning()
     if job.failed {
         failure()
         if job.intent == .Clear {

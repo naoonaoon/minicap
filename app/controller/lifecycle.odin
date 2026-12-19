@@ -33,6 +33,7 @@ launch :: proc "c" (self, cmd, note: c.Obj) {
     set_limit(c.msg(int, prefs, "integerForKey:", c.ns("limit")))
     init_store(root)
     set_paused(c.msg(bool, prefs, "boolForKey:", c.ns("paused")))
+    load_language()
     build_menu()
     timer := c.obj(c.cls("NSTimer"), "scheduledTimerWithTimeInterval:target:selector:userInfo:repeats:",
                  f64(0.4), controller, c.sel("poll:"), c.Obj(nil), true)
@@ -66,8 +67,9 @@ timer_fired :: proc "c" (self, cmd, timer: c.Obj) {
 
 poll :: proc() {
     switch capture() {
-    case .Skipped: update_status()
-    case .Recorded: if c.msg(bool, panel, "isVisible") { refresh() }
+    case .Recorded:
+        if c.msg(bool, panel, "isVisible") { refresh() }
+        if c.msg(bool, options.window, "isVisible") { validate_settings() }
     case .Ignored:
     }
 }

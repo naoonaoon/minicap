@@ -4,9 +4,6 @@ import c "../cocoa"
 
 when SMOKE {
     check_privacy :: proc() {
-        skip_next()
-        set_text("excluded by skip")
-        poll()
         pause_recording()
         set_text("excluded during pause")
         poll()
@@ -41,21 +38,7 @@ when SMOKE {
         assert(search_rows("excluded despite allowed source", .All) == 0)
         c.send(prefs, "removeObjectForKey:", c.ns("exclude"))
 
-        set_text("earlier")
-        skip_next()
-        poll()
-        set_text("excluded first change")
-        set_text("excluded last change")
-        poll()
-        set_text("later")
-        poll()
-        skip_next()
-        set_text("excluded while disabling")
-        skip_next()
-        set_text("after disabling")
-        poll()
-        assert(search_rows("after disabling", .All) == 1)
         flush()
-        assert(search_rows("earlier", .All) == 1 && search_rows("excluded", .All) == 0 && search_rows("later", .All) == 1)
+        assert(search_rows("excluded", .All) == 0)
     }
 }

@@ -144,9 +144,9 @@ mina@example.com
 
 履歴は `~/Library/Application Support/MiniCap/` に**暗号化せずに保存**します。テキストとコピー元の識別子は `history.json` に、画像は個別のファイルに保存します。MiniCap は利用状況を送信せず、ネットワーク通信も行いません。
 
-メニューバーのアイコンを右クリックすると、**Pause recording**（記録を一時停止）、**Skip next copy**（次のコピーを記録しない）、**Clear history**（履歴を消去）を選べます。履歴を消去するとピン留めとキューも消えます。システムのクリップボードには内容が残ります。
+メニューバーのアイコンを右クリックし、**Pause** で記録を一時停止、**Resume** で再開します。以前のバージョンで除外したアプリは引き続き記録対象から外れます。
 
-**Settings** で、記録対象から外すアプリをバンドル ID で指定できます。ピン留めを除く履歴の上限も変更できます。初期設定は500件です。
+**Settings…** で **Language** を **Japanese** にして **Save** を押すと、日本語に切り替わります。**設定…** では履歴を開くショートカットと、ピン留めを除く履歴の上限（初期値500件）も変更できます。**履歴を消去…** を選んで消去を確定すると、ピン留めと貼り付けキューを含むすべての履歴が消えます。システムのクリップボードには内容が残ります。
 
 ## 既知の制限
 
@@ -156,7 +156,7 @@ mina@example.com
 
 ## アンインストール
 
-メニューバーのアイコンを右クリックし、**Quit MiniCap** を選びます。Homebrew 版は `brew uninstall naoonaoon/tap/minicap` を実行します。手動でインストールした場合は **MiniCap.app** をゴミ箱に移します。履歴も削除する場合は `~/Library/Application Support/MiniCap/` もゴミ箱に移してください。
+メニューバーのアイコンを右クリックし、**Quit** を選びます。Homebrew 版は `brew uninstall naoonaoon/tap/minicap` を実行します。手動でインストールした場合は **MiniCap.app** をゴミ箱に移します。履歴も削除する場合は `~/Library/Application Support/MiniCap/` もゴミ箱に移してください。
 
 ## 開発に参加する
 
