@@ -50,12 +50,12 @@ select_row :: proc(index: int) {
 
 refresh :: proc(row := 0) {
     if panel == nil { return }
-    count := search_rows(c.str(c.obj(search, "stringValue")), m.Filter(c.msg(int, filters, "selectedSegment")))
+    search_rows(c.str(c.obj(search, "stringValue")), m.Filter(c.msg(int, filters, "selectedSegment")))
     c.send(table, "reloadData")
     select_row(row)
     if !c.msg(bool, preview, "isHidden") {
         if len(history.selected) >= 2 { update_merge(); return }
         preview_mode(false)
     }
-    show_message(count > 0 ? "" : len(history.items) > 0 ? tr("No matching items", "一致する項目がありません") : tr("Copy something to start your history", "コピーするとここに履歴が表示されます"))
+    show_message("")
 }

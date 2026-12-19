@@ -42,7 +42,7 @@ when SMOKE {
                 cell := c.obj(table, "viewAtColumn:row:makeIfNecessary:", int(0), int(0), true)
                 assert(c.str(c.obj(c.obj(cell, "textField"), "stringValue")) == "日本語ABC")
             } else {
-                assert(!hidden(footer) && c.str(c.obj(footer, "stringValue")) == "No matching items")
+                assert(hidden(footer))
             }
         }
     }

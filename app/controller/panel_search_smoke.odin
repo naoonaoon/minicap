@@ -30,6 +30,9 @@ when SMOKE {
         assert(editing() && query() == "" && !hidden(footer))
         for key in ([]string{"j", "k", "/", "p", "d"}) { assert(!press(key)) }
         check_composition()
+        c.send(search, "setStringValue:", c.ns("xyz"))
+        refresh()
+        assert(len(rows) == 0 && editing() && footer_has("Ctrl+S"))
         c.send(search, "setStringValue:", c.ns("語ab"))
         refresh()
         c.send(panel, "displayIfNeeded")
