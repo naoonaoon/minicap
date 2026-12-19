@@ -27,6 +27,7 @@ when SMOKE {
         send_hotkey(3, true)
         send_hotkey(3, false)
         assert(next_view(&first) == 2 && guide == nil && visible(panel))
+        c.send(panel, "orderOut:", c.Obj(nil))
         check_keys(false)
         check_hud_variants()
         check_settings()
