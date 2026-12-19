@@ -1,2 +1,2 @@
 package model
-probe :: proc() -> bool { return true }
+probe :: proc() -> bool { unused := 1; return true }
