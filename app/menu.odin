@@ -96,7 +96,7 @@ erase_confirmed :: proc() {
     cancel_queue()
     clear_history()
     send(thumbs, "removeAllObjects")
-    save()
+    save(.Clear)
     refresh()
 }
 

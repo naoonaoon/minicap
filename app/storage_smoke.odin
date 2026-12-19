@@ -133,8 +133,31 @@ when SMOKE {
         smoke_panel()
     }
 
+    check_clear_failure :: proc() {
+        fm := obj(cls("NSFileManager"), "defaultManager")
+        assert(msg(bool, fm, "createDirectoryAtPath:withIntermediateDirectories:attributes:error:",
+                   store_path(ns("history.json.tmp")), false, Obj(nil), Obj(nil)))
+        erase_confirmed()
+        flush()
+        dispatch_async_f(main_queue(), nil, retry_clear)
+    }
+
+    retry_clear :: proc "c" (_: rawptr) {
+        context = runtime.default_context()
+        button := obj(status, "button")
+        assert(str(obj(button, "title")) == "!")
+        assert(msg(bool, obj(button, "toolTip"), "containsString:", ns("Clear history")))
+        fm := obj(cls("NSFileManager"), "defaultManager")
+        assert(msg(bool, fm, "removeItemAtPath:error:", store_path(ns("history.json.tmp")), Obj(nil)))
+        erase_confirmed()
+        flush()
+        dispatch_async_f(main_queue(), nil, check_erased)
+    }
+
     check_erased :: proc "c" (_: rawptr) {
         context = runtime.default_context()
+        button := obj(status, "button")
+        assert(str(obj(button, "title")) == "" && obj(button, "toolTip") == nil)
         assert(storage_ok && len(history.items) == 0)
         assert(m.restore(&history, str(path)) && len(history.items) == 0)
         files := obj(obj(cls("NSFileManager"), "defaultManager"), "contentsOfDirectoryAtPath:error:", directory, Obj(nil))
