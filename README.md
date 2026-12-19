@@ -2,11 +2,17 @@
 
 ![Paste an email address and surname in order, then merge Mina and Rivera with a space and paste the full name.](docs/media/paste-queue.gif)
 
+[![Release](https://img.shields.io/github/v/release/naoonaoon/minicap?include_prereleases&label=release&color=orange&style=plastic)](https://github.com/naoonaoon/minicap/releases)
+[![CI on main](https://img.shields.io/github/actions/workflow/status/naoonaoon/minicap/ci.yml?branch=main&label=CI&logo=github&style=plastic)](https://github.com/naoonaoon/minicap/actions/workflows/ci.yml?query=branch%3Amain)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue?style=plastic)](LICENSE)
+[![macOS 14 or later](https://img.shields.io/badge/macOS-14%2B-555?logo=apple&style=plastic)](#install-with-homebrew)
+[![Contributors](https://img.shields.io/github/contributors/naoonaoon/minicap?color=orange&style=plastic)](https://github.com/naoonaoon/minicap/graphs/contributors)
+
 English · [日本語](README.ja.md)
 
-**Copy several items, then paste them one at a time with `Cmd+V`.**
+**A minimal clipboard manager for Mac.**
 
-MiniCap is a menu bar clipboard manager. It keeps text, URLs, and images on your Mac. Search your history, pin items, or merge text and URLs before pasting.
+Copy a few items, then press `Cmd+V` to paste them one by one. To combine text, select the items and press `m` to preview the result. Your text, links, and images stay on your Mac.
 
 ## Install with Homebrew
 

@@ -2,11 +2,17 @@
 
 ![メールアドレスと姓を順番に貼り付け、次に Mina と Rivera をスペースで結合して氏名欄に貼り付けるデモ](docs/media/paste-queue.gif)
 
+[![リリース](https://img.shields.io/github/v/release/naoonaoon/minicap?include_prereleases&label=release&color=orange&style=plastic)](https://github.com/naoonaoon/minicap/releases)
+[![メインブランチのビルド](https://img.shields.io/github/actions/workflow/status/naoonaoon/minicap/ci.yml?branch=main&label=CI&logo=github&style=plastic)](https://github.com/naoonaoon/minicap/actions/workflows/ci.yml?query=branch%3Amain)
+[![MIT ライセンス](https://img.shields.io/badge/license-MIT-blue?style=plastic)](LICENSE)
+[![macOS 14 以降](https://img.shields.io/badge/macOS-14%2B-555?logo=apple&style=plastic)](#homebrew-でインストール)
+[![貢献者数](https://img.shields.io/github/contributors/naoonaoon/minicap?color=orange&style=plastic)](https://github.com/naoonaoon/minicap/graphs/contributors)
+
 [English](README.md) · 日本語
 
-**まとめてコピーして、`Cmd+V` を押すたびに1件ずつ貼り付け。**
+**Mac のためのミニマルクリップボード。**
 
-MiniCap は、テキスト、URL、画像の履歴を Mac 内に保存するメニューバーアプリです。履歴を検索したり、よく使う項目をピン留めしたり、複数のテキストや URL をまとめて貼り付けたりできます。
+まとめてコピーして、`Cmd+V` で1件ずつ貼り付け。選んだテキストを `m` で結合して、一度に貼り付けることもできます。テキスト、URL、画像の履歴は Mac の中だけに保存します。
 
 ## Homebrew でインストール
 
