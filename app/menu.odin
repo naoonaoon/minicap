@@ -17,6 +17,7 @@ ui_methods :: proc(class: Obj) {
     objc_registerClassPair(row_class)
     method(class, "tableView:rowViewForRow:", table_row, "@@:@q")
     method(class, "tableView:didAddRowView:forRow:", style_row, "v@:@@q")
+    method(class, "tableViewSelectionDidChange:", focus_changed, "v@:@")
     for action in ([]cstring{"show", "pauseRecording", "skipNext", "cancelQueue", "settings", "erase", "quit", "refresh", "updateMerge"}) {
         method(class, action, ui_action, "v@:")
     }

@@ -69,7 +69,66 @@ when SMOKE {
         check_upgrade()
     }
 
+    history_cell :: proc(row: int) -> Obj {
+        return obj(table, "viewAtColumn:row:makeIfNecessary:", int(0), row, true)
+    }
+
+    has_label :: proc(cell: Obj, text: string) -> bool {
+        views := obj(cell, "subviews")
+        for i in 0..<msg(int, views, "count") {
+            view := obj(views, "objectAtIndex:", i)
+            if msg(bool, view, "isKindOfClass:", cls("NSTextField")) &&
+               !hidden(view) && str(obj(view, "stringValue")) == text { return true }
+        }
+        return false
+    }
+
+    check_history_rows :: proc() {
+        clear_history()
+        sample :: "[1] 日本語"
+        m.record(&history, sample, "", .Text)
+        for i in 0..<20 {
+            m.record(&history, fmt.tprintf("draft %d", i), "", .Text)
+        }
+        show()
+        select_row(20)
+        send(panel, "displayIfNeeded")
+        frame := msg(Rect, obj(history_cell(20), "textField"), "frame")
+        for i in 0..<10 {
+            select_row(11+i)
+            assert(press("s"))
+        }
+        assert(has_label(history_cell(20), "10"))
+        assert(has_label(history_cell(20), "›"))
+        assert(msg(Rect, obj(history_cell(20), "textField"), "frame") == frame)
+        select_row(11)
+        top := msg(Rect, table, "visibleRect").y
+        assert(top > 0 && press("s") && selected_row() == 11)
+        assert(has_label(history_cell(11), "›") && !has_label(history_cell(20), "›"))
+        assert(msg(Rect, table, "visibleRect").y == top && obj(panel, "firstResponder") == table)
+        for i in 1..=9 {
+            assert(has_label(history_cell(11+i), fmt.tprintf("%d", i)))
+        }
+        select_row(20)
+        top = msg(Rect, table, "visibleRect").y
+        assert(press("p") && selected_row() == 20 && msg(Rect, table, "visibleRect").y == top)
+        cell := history_cell(20)
+        assert(has_label(cell, "◆") && has_label(cell, "9"))
+        field := obj(cell, "textField")
+        assert(str(obj(field, "stringValue")) == sample && msg(Rect, field, "frame") == frame)
+        send(search, "setStringValue:", ns("日本"))
+        refresh()
+        title := obj(obj(history_cell(0), "textField"), "attributedStringValue")
+        match: Range
+        assert(obj(title, "attribute:atIndex:effectiveRange:", NSBackgroundColorAttributeName, int(4), &match) != nil)
+        assert(match == Range{4,2})
+        assert(press("\x1b") && !visible(panel))
+        flush()
+        fmt.println("History order, pin, text position, scroll, focus and search highlight OK")
+    }
+
     benchmark_panel :: proc() {
+        check_history_rows()
         clear_history()
         for i in 0..<500 {
             sample := fmt.aprintf("sample %d 日本語 %s", i, i%2 == 1 ? "Odin" : "macOS")
