@@ -19,8 +19,6 @@
 
 <p align="center">
   <a href="#homebrew-でインストール">インストール</a> ·
-  <a href="#貼り付けキューを試す">キュー</a> ·
-  <a href="#氏名を結合して貼り付ける">結合</a> ·
   <a href="#キーボードショートカット">キー操作</a> ·
   <a href="#プライバシー">プライバシー</a> ·
   <a href="README.md">English</a>

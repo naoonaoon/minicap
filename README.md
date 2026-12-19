@@ -19,8 +19,6 @@
 
 <p align="center">
   <a href="#install-with-homebrew">Install</a> ·
-  <a href="#try-a-paste-queue">Queue</a> ·
-  <a href="#merge-a-first-and-last-name">Merge</a> ·
   <a href="#keyboard-shortcuts">Shortcuts</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="README.ja.md">日本語</a>
