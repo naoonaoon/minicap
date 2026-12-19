@@ -60,6 +60,6 @@ Use short, imperative subjects such as `Preserve selection after merge preview`.
 
 Use SemVer. Keep the initial prototype at v0.1.0, use v0.1.x for fixes, v0.2.0 and later minors for features, and v1.0.0 for stability.
 
-1. Change `CFBundleShortVersionString` in `app/Info.plist`. Add optional notes at `.github/releases/vX.Y.Z.md`. Update versioned README links. Commit, run `make release`, and merge to main after CI passes.
-2. Follow [Publish MiniCap](docs/release.md) to run **Release** on main as @naoonaoon. Never replace a tag, release, or asset.
+1. Merge the changes to ship after CI passes. For custom release notes, include `.github/releases/vX.Y.Z.md`. Otherwise GitHub generates the notes.
+2. Follow [Publish MiniCap](docs/release.md) to run **Release** on main as @naoonaoon. Enter a new version. Actions updates the bundle version and both READMEs, tests the commit, then pushes main and the tag together. Never replace a tag, release, or asset.
 3. Update and test the Homebrew tap as described in the same guide.
