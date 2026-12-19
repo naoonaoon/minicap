@@ -62,4 +62,4 @@ Use SemVer. Keep the initial prototype at v0.1.0, use v0.1.x for fixes, v0.2.0 a
 
 1. Merge the changes to ship after CI passes. For custom release notes, include `.github/releases/vX.Y.Z.md`. Otherwise GitHub generates the notes.
 2. Follow [Publish MiniCap](docs/release.md) to run **Release** on main as @naoonaoon. Enter a new version. Actions updates the bundle version and both READMEs, tests the commit, then pushes main and the tag together. Never replace a tag, release, or asset.
-3. Update and test the Homebrew tap as described in the same guide.
+3. Check the Homebrew result in the run summary. Follow the same guide for manual recovery if the tap update failed or was skipped.
