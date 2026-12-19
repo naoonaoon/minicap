@@ -6,7 +6,10 @@ MiniCap is a local clipboard manager for Apple Silicon Macs running macOS 14 or 
 
 - `model/` contains Odin code for history, search, selection, paste queues, merging, and persistence. Keep these operations independent of AppKit.
 - `app/main.odin` exports the C interface declared in `app/model.h`. Update both together when changing a signature.
-- `app/native.m` handles AppKit, clipboard monitoring, and hotkeys. `app/menu.inc` defines menu actions and settings. The UI uses system symbols and application icons.
+- `app/native.m` connects the main-thread controller to the workflows below. `app/panel.inc` presents history and the queue. `app/menu.inc` defines menu actions and settings.
+- `app/clipboard.inc` tracks pasteboard changes, applies privacy exclusions, and records accepted clips in Odin. It marks MiniCap’s own writes as seen.
+- `app/store.inc` owns pending image bytes. Each save sends a history snapshot and the image names retained by history and the queue to the serial writer. A failed image stays available for pasting and retry.
+- Odin copies selected clips into the queue. `app/delivery.inc` owns the temporary hotkeys and delayed Cmd+V events. The controller advances the queue after delivery.
 - `app/Info.plist` defines bundle metadata. Generated binaries and bundles belong in `build/`.
 
 ## Build and Run

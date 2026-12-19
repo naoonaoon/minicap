@@ -10,11 +10,11 @@ foreign native {
 
 history := m.History{limit=500}
 rows: [dynamic]int
+queue: m.Queue
 
 main :: proc() {
     run_app()
-    mc_advance(true)
-    mc_reset()
+    m.cancel(&queue)
     delete(rows)
     m.destroy(&history)
 }
@@ -54,9 +54,6 @@ mc_get :: proc "c" (row: int, out: ^View) -> bool {
     return true
 }
 
-queue: m.Queue
-merged: string
-
 @(export)
 mc_toggle :: proc "c" (row: int) {
     context = runtime.default_context()
@@ -70,8 +67,6 @@ mc_selected :: proc "c" () -> int { return len(history.selected) }
 mc_reset :: proc "c" () {
     context = runtime.default_context()
     clear(&history.selected)
-    delete(merged)
-    merged = ""
 }
 
 @(export)
@@ -99,9 +94,11 @@ mc_advance :: proc "c" (cancel: bool) -> bool {
     return m.advance(&queue)
 }
 
+SliceConsumer :: #type proc "c" (target: rawptr, value: ^string)
+
 // Queue clips own their values even after their history entries are evicted.
 @(export)
-mc_images :: proc "c" (target: rawptr, add: proc "c" (target: rawptr, name: ^string)) {
+mc_images :: proc "c" (target: rawptr, add: SliceConsumer) {
     for &e in history.items {
         if e.kind == .Image { add(target,&e.value) }
     }
@@ -111,13 +108,13 @@ mc_images :: proc "c" (target: rawptr, add: proc "c" (target: rawptr, name: ^str
 }
 
 @(export)
-mc_merge :: proc "c" (sep: cstring, out: ^string) -> bool {
+mc_merge :: proc "c" (sep: cstring, target: rawptr, consume: SliceConsumer) -> bool {
     context = runtime.default_context()
-    delete(merged)
-    s, ok := m.merge(&history,string(sep))
-    merged = s
-    out^ = s
-    return ok
+    result, ok := m.merge(&history,string(sep))
+    if !ok { return false }
+    defer delete(result)
+    consume(target,&result)
+    return true
 }
 
 @(export)
@@ -170,7 +167,6 @@ mc_limit :: proc "c" (limit: int) {
 mc_clear :: proc "c" () {
     context = runtime.default_context()
     m.destroy_history_items(&history)
-    mc_reset()
     clear(&rows)
 }
 

@@ -5,10 +5,9 @@
         (EventHotKeyID){'mini',1},GetApplicationEventTarget(),0,&openKey)) status.button.title = @"!";
 }
 - (void)updateStatus {
-    pauseItem.state = paused;
-    skipItem.state = skip;
-    status.button.image = [NSImage imageWithSystemSymbolName:paused ? @"pause.circle" : skip ? @"forward.end" : @"clipboard" accessibilityDescription:@"MiniCap"];
-    if (!storageOK) status.button.title = @"!";
+    pauseItem.state = clipboard.paused;
+    skipItem.state = clipboard.skip;
+    status.button.image = [NSImage imageWithSystemSymbolName:clipboard.paused ? @"pause.circle" : clipboard.skip ? @"forward.end" : @"clipboard" accessibilityDescription:@"MiniCap"];
 }
 - (void)buildMenu {
     menu = [NSMenu new];
@@ -24,15 +23,14 @@
 }
 - (void)quit { [NSApp terminate:nil]; }
 - (void)pauseRecording {
-    change = board.changeCount;
-    paused = !paused;
-    [prefs setBool:paused forKey:@"paused"];
+    clipboard.paused = !clipboard.paused;
+    [prefs setBool:clipboard.paused forKey:@"paused"];
     [self updateStatus];
 }
 - (void)skipNext {
-    BOOL enable = !skip;
+    BOOL enable = !clipboard.skip;
     [self poll:nil];
-    skip = enable;
+    clipboard.skip = enable;
     [self updateStatus];
 }
 - (void)statusClick:(id)sender {
@@ -49,7 +47,7 @@
         [self cancelQueue];
         mc_clear();
         [thumbs removeAllObjects];
-        [self save:nil named:nil];
+        [store save];
         [self refresh];
     }
 }
@@ -86,5 +84,5 @@
     [prefs setObject:apps.stringValue forKey:@"exclude"];
     mc_limit(limit.integerValue);
     [self registerOpen];
-    [self save:nil named:nil];
+    [store save];
 }

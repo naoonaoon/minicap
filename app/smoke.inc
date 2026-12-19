@@ -27,6 +27,7 @@
 }
 
 - (void)smoke {
+    NSPasteboard *board = clipboard.board;
     assert(status.button.window && openKey);
     [board clearContents];
     [board setString:@"日本語ABC" forType:NSPasteboardTypeString];
@@ -55,13 +56,13 @@
     assert(mc_get(0,&selected) && selected.pinned);
     assert([self pressKey:kVK_ANSI_P text:@"p" flags:0]);
     assert(mc_get(0,&selected) && !selected.pinned);
-    simulateAccess = YES;
+    delivery.simulateAccess = YES;
     NSInteger beforeCopy = board.changeCount;
     [self pressEnter:NSEventModifierFlagCommand];
-    assert(panel.visible && board.changeCount == beforeCopy && !busy);
+    assert(panel.visible && board.changeCount == beforeCopy && !delivery.busy);
     [self pressEnter:0];
-    assert(!panel.visible && board.changeCount != beforeCopy && !busy && !sentKeys);
-    simulateAccess = NO;
+    assert(!panel.visible && board.changeCount != beforeCopy && !delivery.busy && !delivery.sentKeys);
+    delivery.simulateAccess = NO;
     puts("Cmd+Enter inactive, Enter copies without pasting");
     assert([[board stringForType:NSPasteboardTypeString] isEqual:@"日本語ABC"]);
     [self poll:nil];
@@ -121,14 +122,13 @@
     puts("j/k navigation, slash search, s/m and Ctrl+S/Ctrl+M OK");
     assert([self keyAvailable:kVK_ANSI_V modifiers:cmdKey]);
     assert([self keyAvailable:kVK_Escape modifiers:0]);
-    prompted = YES;
     View first;
     [self pressEnter:0];
     assert(!footer.hidden && [footer.stringValue containsString:@"Privacy & Security"]);
     assert(footer.intrinsicContentSize.width <= footer.frame.size.width);
     assert(!mc_next(&first) && mc_selected()==2 && [self keyAvailable:kVK_ANSI_V modifiers:cmdKey]);
     assert([self keyAvailable:kVK_Escape modifiers:0]);
-    simulateAccess = YES;
+    delivery.simulateAccess = YES;
     [self pressEnter:0];
     assert(![self keyAvailable:kVK_ANSI_V modifiers:cmdKey]);
     assert(![self keyAvailable:kVK_Escape modifiers:0]);
@@ -144,15 +144,16 @@
     [self sendHotkey:2 kind:kEventHotKeyPressed];
     assert(mc_next(&first)==2-i && hud.visible);
     [self sendHotkey:2 kind:kEventHotKeyReleased];
-    assert(busy);
+    assert(delivery.busy);
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,150*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
         [self checkStep:i];
     });
 }
 
 - (void)checkStep:(int)i {
+    NSPasteboard *board = clipboard.board;
     View first;
-    assert(!busy && sentKeys==2*(i+1));
+    assert(!delivery.busy && delivery.sentKeys==2*(i+1));
     assert(mc_next(&first)==1-i && hud.visible==(i==0));
     assert([[board stringForType:NSPasteboardTypeString] isEqual:i ? @"日本語ABC" : @"B"]);
     if (!i) { [self testStep:1]; return; }
@@ -165,11 +166,35 @@
     [self sendHotkey:2 kind:kEventHotKeyPressed];
     [self sendHotkey:3 kind:kEventHotKeyPressed];
     [self sendHotkey:2 kind:kEventHotKeyReleased];
-    assert(!hud.visible && !mc_next(&first) && !busy && sentKeys==4);
+    assert(!hud.visible && !mc_next(&first) && !delivery.busy && delivery.sentKeys==4);
     assert([self keyAvailable:kVK_ANSI_V modifiers:cmdKey]);
     assert([self keyAvailable:kVK_Escape modifiers:0]);
+    [self show];
+    mc_toggle(0); mc_toggle(1);
+    [self pressEnter:0];
+    [self sendHotkey:2 kind:kEventHotKeyPressed];
+    [self sendHotkey:2 kind:kEventHotKeyReleased];
+    assert(delivery.busy);
+    [self sendHotkey:3 kind:kEventHotKeyPressed];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,150*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+        assert(!self->delivery.busy && self->delivery.sentKeys==4);
+        [self checkHistory];
+    });
+}
+
+- (void)checkHistory {
+    NSPasteboard *board = clipboard.board;
+    View first;
+    assert(!mc_next(&first) && !hud.visible);
+    delivery.simulateAccess = NO;
+    [self show];
+    mc_toggle(0); mc_toggle(1);
+    assert([self pressKey:kVK_ANSI_M text:@"m" flags:0]);
+    assert([self pressKey:kVK_ANSI_2 text:@"2" flags:0]);
+    [self pressEnter:0];
+    assert([[board stringForType:NSPasteboardTypeString] isEqual:@"B,日本語ABC"]);
+    assert(!panel.visible && !delivery.busy && delivery.sentKeys==4);
     puts("Cmd+V/Esc registration, permission denial, repeat, finish, cancel OK (simulated delivery)");
-    simulateAccess = NO;
     [self show];
     assert(![self pressKey:kVK_Delete text:@"\177" flags:NSEventModifierFlagCommand]);
     assert(![self pressKey:kVK_ANSI_P text:@"p" flags:NSEventModifierFlagCommand]);
@@ -177,8 +202,9 @@
     assert(mc_count()==1);
     assert([self pressKey:kVK_Escape text:@"\033" flags:0] && !panel.visible);
     puts("p pin, d delete, Esc search exit and close OK");
-    dispatch_sync(writer, ^{});
+    [store flush];
     mc_clear();
+    NSString *directory = store.directory, *path = store.path;
     assert(mc_load(path.fileSystemRepresentation) && mc_count()==1);
     [self skipNext];
     [board clearContents]; [board setString:@"excluded by skip" forType:NSPasteboardTypeString];
@@ -230,22 +256,22 @@
     [board clearContents]; [board setString:@"after disabling" forType:NSPasteboardTypeString];
     [self poll:nil];
     assert(mc_search("after disabling",0)==1);
-    dispatch_sync(writer, ^{});
+    [store flush];
     BOOL skipOK = mc_search("earlier",0)==1 && mc_search("excluded",0)==0 && mc_search("later",0)==1;
 
     NSData *tiff = [NSImage imageNamed:NSImageNameApplicationIcon].TIFFRepresentation;
-    dispatch_suspend(writer);
+    dispatch_suspend(store.writer);
     [board clearContents]; [board setData:tiff forType:NSPasteboardTypeTIFF];
     [self poll:nil];
     [board clearContents]; [board setString:@"replacement" forType:NSPasteboardTypeString];
     [self poll:nil];
     [self show];
     [self select:1];
-    [self use:NO];
+    [self copySelection];
     BOOL pendingOK = [[board dataForType:NSPasteboardTypeTIFF] isEqual:tiff];
     [panel orderOut:nil];
-    dispatch_resume(writer);
-    dispatch_sync(writer, ^{});
+    dispatch_resume(store.writer);
+    [store flush];
     assert(mc_search("",3)==1);
     View imageClip;
     assert(mc_get(0,&imageClip));
@@ -254,7 +280,7 @@
 
     // Make the next image's output path unwritable while allowing history.json to succeed.
     NSData *png = [[[NSBitmapImageRep alloc] initWithData:tiff] representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
-    dispatch_suspend(writer);
+    dispatch_suspend(store.writer);
     [board clearContents]; [board setData:png forType:NSPasteboardTypePNG];
     [self poll:nil];
     assert(mc_search("",3)==2 && mc_get(0,&imageClip) && imageClip.kind==ImageClip);
@@ -264,14 +290,14 @@
     assert([fm createDirectoryAtPath:blocked withIntermediateDirectories:NO attributes:nil error:nil]);
     [board clearContents]; [board setString:@"after failure" forType:NSPasteboardTypeString];
     [self poll:nil];
-    dispatch_resume(writer);
-    dispatch_sync(writer, ^{});
+    dispatch_resume(store.writer);
+    [store flush];
     NSString *saved = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
     BOOL failureOK = [saved containsString:@"after failure"] && ![saved containsString:failedName]
         && [saved containsString:imagePath.lastPathComponent];
     [self show];
     [self select:1];
-    [self use:NO];
+    [self copySelection];
     assert([[board dataForType:NSPasteboardTypePNG] isEqual:png]);
     printf("skip boundary=%d pending image=%d failed image excluded=%d\n",skipOK,pendingOK,failureOK);
     fflush(stdout);
@@ -279,7 +305,7 @@
     if ([fm fileExistsAtPath:blocked]) assert([fm removeItemAtPath:blocked error:nil]);
     [board clearContents]; [board setString:@"retry" forType:NSPasteboardTypeString];
     [self poll:nil];
-    dispatch_sync(writer, ^{});
+    [store flush];
     assert([[NSData dataWithContentsOfFile:blocked] isEqual:png]);
     mc_clear();
     assert(mc_load(path.fileSystemRepresentation) && mc_search("",3)==2);
@@ -290,17 +316,17 @@
 
     assert([fm removeItemAtPath:imagePath error:nil]);
     mc_clear();
-    [self loadHistory];
+    [store loadHistory];
     assert(mc_search("retry",0)==1 && mc_search("",3)==2);
     assert(mc_get(1,&imageClip) && [stringOf(imageClip.value) isEqual:imagePath.lastPathComponent]);
     NSInteger beforeMissing = board.changeCount;
-    [self put:stringOf(imageClip.value) kind:imageClip.kind paste:YES queued:NO];
-    assert(board.changeCount==beforeMissing && !busy);
+    [self put:stringOf(imageClip.value) kind:imageClip.kind mode:PasteOnce];
+    assert(board.changeCount==beforeMissing && !delivery.busy);
     [board clearContents]; [board setString:@"after missing image" forType:NSPasteboardTypeString];
     [self poll:nil];
-    dispatch_sync(writer, ^{});
+    [store flush];
     mc_clear();
-    [self loadHistory];
+    [store loadHistory];
     assert(mc_search("after missing image",0)==1 && mc_search("retry",0)==1);
     assert([[NSData dataWithContentsOfFile:blocked] isEqual:png]);
 
@@ -313,17 +339,17 @@
     [self poll:nil];
     assert(mc_search("",3)==2);
     mc_toggle(0);
-    simulateAccess = YES;
+    delivery.simulateAccess = YES;
     [self beginQueue];
     assert(mc_next(&first)==1 && [stringOf(first.value) isEqual:imagePath.lastPathComponent]);
     mc_edit(0,false);
-    [self save:nil named:nil];
-    dispatch_sync(writer, ^{});
+    [store save];
+    [store flush];
     assert(mc_search("",3)==1 && [[NSData dataWithContentsOfFile:imagePath] isEqual:tiff]);
     [self sendHotkey:3 kind:kEventHotKeyPressed];
-    dispatch_sync(writer, ^{});
+    [store flush];
     assert(!mc_next(&first) && ![fm fileExistsAtPath:imagePath]);
-    simulateAccess = NO;
+    delivery.simulateAccess = NO;
     puts("queued image survives history deletion until cancellation OK");
 
     NSData *history = [NSData dataWithContentsOfFile:path];
@@ -331,10 +357,10 @@
     NSData *truncated = [history subdataWithRange:NSMakeRange(0,history.length-1)];
     assert([truncated writeToFile:path atomically:YES]);
     mc_clear();
-    [self loadHistory];
+    [store loadHistory];
     [board clearContents]; [board setString:@"memory only" forType:NSPasteboardTypeString];
     [self poll:nil];
-    dispatch_sync(writer, ^{});
+    [store flush];
     assert(mc_search("memory only",0)==1 && [status.button.title isEqual:@"!"]);
     assert([[NSData dataWithContentsOfFile:path] isEqual:truncated]);
     assert([[NSData dataWithContentsOfFile:blocked] isEqual:png]);
