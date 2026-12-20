@@ -22,13 +22,11 @@ when SMOKE {
                              NSWorkspaceSessionDidBecomeActiveNotification}) {
             assert(open_key != nil && keys.UnregisterEventHotKey(open_key) == 0)
             open_key = nil
+            held = true
             c.send(workspace_center(), "postNotificationName:object:", name, c.Obj(nil))
-            assert(paused && open_key != nil)
+            assert(paused && open_key != nil && !held)
         }
-        for expected in ([]int{1,0}) {
-            c.send(menu, "performActionForItemAtIndex:", int(4))
-            assert(c.msg(int, login_item, "state") == expected)
-        }
+        check_login_menu()
         c.send(menu, "performActionForItemAtIndex:", int(2))
         assert(!paused && c.str(c.obj(pause_item, "title")) == "Pause")
     }
