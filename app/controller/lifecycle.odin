@@ -39,6 +39,7 @@ launch :: proc "c" (self, cmd, note: c.Obj) {
                  f64(0.4), controller, c.sel("poll:"), c.Obj(nil), true)
     c.send(timer, "setTolerance:", f64(0.08))
     install_hotkeys()
+    observe_session()
     monitor := intrinsics.objc_block(filter_key)
     key_monitor = c.retain(c.obj(c.cls("NSEvent"), "addLocalMonitorForEventsMatchingMask:handler:", int(1<<10), monitor))
     when SMOKE { start_smoke() }
@@ -57,6 +58,8 @@ terminate :: proc "c" (self, cmd, note: c.Obj) {
         c.release(key_monitor)
         key_monitor = nil
     }
+    c.send(workspace_center(), "removeObserver:", controller)
+    c.send(unlock_center(), "removeObserver:", controller)
     flush()
 }
 

@@ -35,6 +35,8 @@ open "$(brew --prefix minicap)/libexec/MiniCap.app"
 
 メニューバーに MiniCap が表示されたら、<kbd>⌘ ⇧ V</kbd> で履歴を開けます。複数の MiniCap を同時に起動しないでください。
 
+次回からログイン時に MiniCap を自動で起動するには、メニューバーのアイコンを右クリックして **ログイン時に起動** を選びます。**ログイン時の起動を許可…** と表示されたら、選択してシステム設定で MiniCap を許可してください。
+
 <details>
 <summary>Homebrew の事前準備・信頼の確認・更新</summary>
 

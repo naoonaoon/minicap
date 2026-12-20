@@ -22,7 +22,7 @@ ui_methods :: proc(class: c.Obj) {
     c.method(class, "tableView:rowViewForRow:", table_row, "@@:@q")
     c.method(class, "tableView:didAddRowView:forRow:", style_row, "v@:@@q")
     c.method(class, "tableViewSelectionDidChange:", focus_changed, "v@:@")
-    for action in ([]cstring{"pauseRecording", "settings", "saveSettings", "cancelSettings", "showGuide", "closeGuide", "updateGuide", "erase", "quit", "refresh", "updateMerge"}) {
+    for action in ([]cstring{"toggleLogin", "pauseRecording", "settings", "saveSettings", "cancelSettings", "showGuide", "closeGuide", "updateGuide", "erase", "quit", "refresh", "updateMerge"}) {
         c.method(class, action, ui_action, "v@:")
     }
 }
@@ -30,6 +30,7 @@ ui_methods :: proc(class: c.Obj) {
 ui_action :: proc "c" (self, cmd: c.Obj) {
     context = runtime.default_context()
     switch cmd {
+    case c.sel("toggleLogin"): toggle_login()
     case c.sel("pauseRecording"): pause_recording()
     case c.sel("saveSettings"): save_settings()
     case c.sel("cancelSettings"): c.send(options.window, "close")

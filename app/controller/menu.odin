@@ -10,6 +10,7 @@ status_click :: proc "c" (self, cmd, sender: c.Obj) {
     context = runtime.default_context()
     event := c.obj(app, "currentEvent")
     if c.msg(int, event, "type") == 4 || c.msg(int, event, "modifierFlags") & ui.CONTROL_MASK != 0 {
+        update_login()
         c.msg(bool, menu, "popUpMenuPositioningItem:atLocation:inView:", c.Obj(nil), c.Point{}, sender)
     } else {
         show()
@@ -48,6 +49,8 @@ populate_menu :: proc() {
     c.send(menu, "addItem:", c.obj(c.cls("NSMenuItem"), "separatorItem"))
     pause_item = menu_item("", "pauseRecording")
     menu_item(tr("Settings…", "設定…"), "settings", ",")
+    login_item = menu_item("", "toggleLogin")
+    update_login()
     c.send(menu, "addItem:", c.obj(c.cls("NSMenuItem"), "separatorItem"))
     menu_item(tr("Quit", "終了"), "quit", "q")
     update_status()
