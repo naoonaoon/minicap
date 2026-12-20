@@ -35,6 +35,8 @@ open "$(brew --prefix minicap)/libexec/MiniCap.app"
 
 Look for MiniCap in the menu bar. Press <kbd>⌘ ⇧ V</kbd> to open your history. Run one copy at a time.
 
+To start MiniCap automatically when you sign in, right-click its menu bar icon and select **Launch at Login**. If the menu says **Approve Launch at Login…**, select it and allow MiniCap in System Settings.
+
 <details>
 <summary>Homebrew setup, trust prompts, and upgrades</summary>
 

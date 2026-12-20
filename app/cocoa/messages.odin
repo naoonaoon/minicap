@@ -46,7 +46,7 @@ obj5 :: #force_inline proc(receiver: Obj, name: cstring, a: $A, b: $B, c: $C, d:
     return msg(Obj, receiver, name, a, b, c, d, e)
 }
 
-send :: proc{send0, send1, send2, send3}
+send :: proc{send0, send1, send2, send3, send4}
 send0 :: #force_inline proc(receiver: Obj, name: cstring) {
     call := cast(proc "c" (Obj, Obj))objc_msgSend
     call(receiver, sel(name))
@@ -62,4 +62,8 @@ send2 :: #force_inline proc(receiver: Obj, name: cstring, a: $A, b: $B) {
 send3 :: #force_inline proc(receiver: Obj, name: cstring, a: $A, b: $B, c: $C) {
     call := cast(proc "c" (Obj, Obj, A, B, C))objc_msgSend
     call(receiver, sel(name), a, b, c)
+}
+send4 :: #force_inline proc(receiver: Obj, name: cstring, a: $A, b: $B, c: $C, d: $D) {
+    call := cast(proc "c" (Obj, Obj, A, B, C, D))objc_msgSend
+    call(receiver, sel(name), a, b, c, d)
 }

@@ -7,6 +7,9 @@ SMOKE :: #config(SMOKE, false)
 
 foreign import cocoa "system:Cocoa.framework"
 foreign cocoa {
+    NSWorkspaceDidWakeNotification: c.Obj
+    NSWorkspaceScreensDidWakeNotification: c.Obj
+    NSWorkspaceSessionDidBecomeActiveNotification: c.Obj
     NSBeep :: proc "c" () ---
     NSTemporaryDirectory :: proc "c" () -> c.Obj ---
     NSSearchPathForDirectoriesInDomains :: proc "c" (folder, domain: int, expand: bool) -> c.Obj ---
@@ -31,6 +34,7 @@ main :: proc() {
     c.method(class, "applicationDidFinishLaunching:", launch, "v@:@")
     c.method(class, "applicationWillTerminate:", terminate, "v@:@")
     c.method(class, "poll:", timer_fired, "v@:@")
+    c.method(class, "resumeSession:", resume_session, "v@:@")
     c.method(class, "paste", paste, "v@:")
     ui_methods(class)
     c.objc_registerClassPair(class)
